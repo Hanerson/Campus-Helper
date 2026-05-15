@@ -1,0 +1,32 @@
+server:
+  port: 8080
+
+jwt:
+  secret: "campusHelper_SecretKey_2026_Secure_Random_String_XYZ"
+  expiration: 86400000
+
+spring:
+  application:
+    name: campusHelper
+
+  # 数据库配置
+  datasource:
+    url: jdbc:mysql://localhost:3306/campus_helper?createDatabaseIfNotExist=true&useSSL=false&serverTimezone=Asia/Shanghai
+    username: root
+    password: 123456
+    driver-class-name: com.mysql.cj.jdbc.Driver
+    # 连接池配置（已生效）
+    hikari:
+      minimum-idle: 5
+      maximum-pool-size: 20
+      idle-timeout: 300000
+      connection-timeout: 20000
+
+  # JPA 配置（和 datasource 平级）
+  jpa:
+    hibernate:
+      ddl-auto: update
+    show-sql: true
+    properties:
+      hibernate:
+        format_sql: true
