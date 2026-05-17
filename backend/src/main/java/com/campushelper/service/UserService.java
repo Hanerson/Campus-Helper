@@ -1,42 +1,35 @@
 package com.campushelper.service;
 
-
 import com.campushelper.entity.User;
+import com.campushelper.mapper.UserMapper;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
-import org.springframework.web.bind.annotation.RestController;
-
-import java.util.*;
 
 @Service
 public class UserService {
-    List<User> tempDB = new ArrayList<>();
 
-    public UserService(){
-        User admin = new User(
-                241250013L,
-                "hanerson",
-                "123456",
-                "admin"
-        );
+    @Autowired
+    private UserMapper userMapper;  // 注入Mapper
 
-        tempDB.add(admin);
+    // 登录
+    public User login(String stuID, String password) {
+        // 调用 Mapper 查询数据库
+        User user = userMapper.getByStuID(stuID);
+
+        if (user == null || !user.getPassword().equals(password)) {
+            return null;
+        }
+        return user;
     }
 
+    // 注册
+    public void register(User user) {
+        userMapper.insert(user);
+    }
 
-    /**
-     * 登录：成功就返回用户，否则返回null
-     *
-     * @param username
-     * @param password
-     * @return
-     */
-    public User login(String username, String password){
-        for(User user : tempDB){
-            if(user.getPassword().equals(password) && user.getUsername().equals(username)){
-                return user;
-            }
-        }
+    public boolean find(String stuID){
+        User user = userMapper.getByStuID(stuID);
 
-        return null;
+        return user != null;
     }
 }

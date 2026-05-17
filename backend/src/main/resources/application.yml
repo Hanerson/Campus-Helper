@@ -1,9 +1,19 @@
 server:
   port: 8080
 
+
+mybatis:
+  mapper-locations: classpath:mapper/*.xml  # 如果你以后用xml
+  configuration:
+    map-underscore-to-camel-case: true  # stu_id → stuID 自动转
+
 jwt:
-  secret: "campusHelper_SecretKey_2026_Secure_Random_String_XYZ"
-  expiration: 86400000
+    # 设置jwt签名加密时使用的秘钥
+    admin-secret-key: itcast
+    # 设置jwt过期时间
+    admin-ttl: 7200000
+    # 设置前端传递过来的令牌名称
+    admin-token-name: token
 
 spring:
   application:

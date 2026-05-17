@@ -112,9 +112,12 @@ export default function Dashboard() {
 
                     {/* Logo */}
                     <div className="flex items-center gap-4">
-                        <div className="w-11 h-11 bg-white/90 text-[#5A2A83] font-black flex items-center justify-center text-xl">
-                            N
-                        </div>
+                        {/* 这里替换成你的 favicon.svg，路径 /favicon.svg */}
+                        <img
+                            src="/favicon.svg"
+                            alt="CampusHelper Logo"
+                            className="w-11 h-11 object-contain"
+                        />
 
                         <div>
                             <div className="text-white font-bold text-lg">

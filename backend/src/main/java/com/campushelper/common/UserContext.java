@@ -1,15 +1,15 @@
 package com.campushelper.common;
 
 public class UserContext {
-    private static final ThreadLocal<Long> THREAD_LOCAL = new ThreadLocal<>();
+    private static final ThreadLocal<String> THREAD_LOCAL = new ThreadLocal<>();
 
     // 存入当前登录用户的ID
-    public static void setCurrentId(Long id) {
+    public static void setCurrentId(String id) {
         THREAD_LOCAL.set(id);
     }
 
     // 获取当前登录用户的ID
-    public static Long getCurrentId() {
+    public static String getCurrentId() {
         return THREAD_LOCAL.get();
     }
 

@@ -4,7 +4,8 @@ import { useNavigate } from 'react-router-dom';
 export default function UserAuth() {
     const navigate = useNavigate();
     const [isLogin, setIsLogin] = useState(true);
-    const [formData, setFormData] = useState({ username: '', password: '', confirmPassword: '', email: '' });
+    // 👇 把 username 直接改成 stuID
+    const [formData, setFormData] = useState({ stuID: '', password: '', confirmPassword: '', email: '' });
     const [error, setError] = useState('');
     const [loading, setLoading] = useState(false);
 
@@ -17,7 +18,6 @@ export default function UserAuth() {
         e.preventDefault();
         setError('');
 
-        // 密码一致性校验
         if (!isLogin && formData.password !== formData.confirmPassword) {
             setError('两次输入的密码不一致');
             return;
@@ -26,54 +26,60 @@ export default function UserAuth() {
         setLoading(true);
         const endpoint = isLogin ? 'login' : 'register';
 
-        // ========== 完整包裹 try/catch，修复所有问题 ==========
         try {
+            // 👇 字段完全对应后端：stuID + password + email
+            const requestBody = isLogin
+                ? {
+                    stuID: formData.stuID,
+                    password: formData.password
+                }
+                : {
+                    stuID: formData.stuID,
+                    password: formData.password,
+                    email: formData.email
+                };
+
             const response = await fetch(`http://localhost:8080/user/${endpoint}`, {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify(isLogin
-                    ? { username: formData.username, password: formData.password }
-                    : { username: formData.username, password: formData.password, email: formData.email }
-                ),
+                body: JSON.stringify(requestBody),
             });
 
             const result = await response.json();
 
-            // HTTP 请求成功
             if (response.ok) {
-                // 业务状态码成功
-                if (result.code === 0 || result.code === 200) {
-                    const token = result.data;
-
-                    if (token && token !== "undefined") {
-                        localStorage.setItem('nju_auth_token', token);
-                        navigate('/dashboard');
+                if (result.code === 200) {
+                    if (isLogin) {
+                        const token = result.data?.token;
+                        if (token) {
+                            localStorage.setItem('nju_auth_token', token);
+                            navigate('/dashboard');
+                        } else {
+                            setError('登录失败：未获取到令牌');
+                        }
                     } else {
-                        setError('认证失败：无效的凭证');
+                        setError('');
+                        setIsLogin(true);
                     }
                 } else {
-                    // 修复：data.message → result.message
-                    setError(result.message || (isLogin ? '登录失败，请检查账号密码' : '注册失败'));
+                    setError(result.msg || (isLogin ? '登录失败' : '注册失败'));
                 }
             } else {
-                // HTTP 状态码异常
-                setError(`服务器错误 ${response.status}，请稍后重试`);
+                setError(`服务器错误 ${response.status}`);
             }
 
         } catch (err) {
-            // 捕获网络错误、服务器未启动、跨域、JSON解析失败等
             console.error("请求异常：", err);
-            setError('网络异常或服务器连接失败，请检查后端是否启动');
+            setError('网络异常或服务器未启动');
         } finally {
-            // 无论成功失败，都关闭 loading
             setLoading(false);
         }
     };
 
+    // ===================== 样式完全没动 =====================
     return (
         <div className="w-screen h-screen flex items-center justify-center bg-gray-50 overflow-hidden">
             <div className="w-full h-full flex bg-white">
-                {/* 左侧视觉区 */}
                 <div className="hidden md:flex md:w-1/2 h-full bg-[#660874] p-16 flex-col justify-between relative">
                     <div className="z-10 flex items-center space-x-4">
                         <div className="w-9 h-9 bg-white text-[#660874] flex items-center justify-center font-bold">NJU</div>
@@ -89,7 +95,6 @@ export default function UserAuth() {
                     </div>
                 </div>
 
-                {/* 右侧表单区 */}
                 <div className="w-full md:w-1/2 flex flex-col justify-center items-center p-8 bg-white">
                     <div className="w-full max-w-sm h-[480px] flex flex-col justify-between">
                         <div>
@@ -109,8 +114,9 @@ export default function UserAuth() {
                             <div className="h-10 mb-4">{error && <div className="bg-red-50 text-red-600 text-xs p-3 border-l-2 border-red-500">{error}</div>}</div>
 
                             <form onSubmit={handleSubmit} className="space-y-4">
-                                <input name="username" required value={formData.username} onChange={handleInputChange} placeholder="学号 / 用户名" className="w-full p-3 bg-gray-50 border border-gray-100 focus:outline-none focus:border-[#660874] text-sm" />
-                                {!isLogin && <input name="email" type="email" required value={formData.email} onChange={handleInputChange} placeholder="校园邮箱" className="w-full p-3 bg-gray-50 border border-gray-100 focus:outline-none focus:border-[#660874] text-sm" />}
+                                {/* 👇 name 改成 stuID */}
+                                <input name="stuID" required value={formData.stuID} onChange={handleInputChange} placeholder="学号" className="w-full p-3 bg-gray-50 border border-gray-100 focus:outline-none focus:border-[#660874] text-sm" />
+                                {!isLogin && <input name="email" type="email" required value={formData.email} onChange={handleInputChange} placeholder="邮箱" className="w-full p-3 bg-gray-50 border border-gray-100 focus:outline-none focus:border-[#660874] text-sm" />}
                                 <input name="password" type="password" required value={formData.password} onChange={handleInputChange} placeholder="密码" className="w-full p-3 bg-gray-50 border border-gray-100 focus:outline-none focus:border-[#660874] text-sm" />
                                 {!isLogin && <input name="confirmPassword" type="password" required value={formData.confirmPassword} onChange={handleInputChange} placeholder="确认密码" className="w-full p-3 bg-gray-50 border border-gray-100 focus:outline-none focus:border-[#660874] text-sm" />}
                             </form>
