@@ -1,11 +1,10 @@
 import React from 'react';
 import { Routes, Route, Navigate } from 'react-router-dom';
 import UserAuth from '../pages/UserAuth';
+import Dashboard from '../pages/Dashboard';
+import TaskHall from '../pages/TaskHall';
+import Profile from '../pages/Profile';
 import ProtectedRoute from '../components/ProtectedRoute';
-
-// 假设你已经创建了以下占位页面
-const TaskBoard = () => <div className="p-10 font-mono">欢迎来到任务大厅（建设中...）</div>;
-const PublishTask = () => <div className="p-10 font-mono">发布任务页面（建设中...）</div>;
 
 const AppRouter = () => {
     return (
@@ -18,16 +17,25 @@ const AppRouter = () => {
                 path="/dashboard"
                 element={
                     <ProtectedRoute>
-                        <TaskBoard />
+                        <Dashboard />
                     </ProtectedRoute>
                 }
             />
 
             <Route
-                path="/publish"
+                path="/taskhall"
                 element={
                     <ProtectedRoute>
-                        <PublishTask />
+                        <TaskHall />
+                    </ProtectedRoute>
+                }
+            />
+
+            <Route
+                path="/profile"
+                element={
+                    <ProtectedRoute>
+                        <Profile />
                     </ProtectedRoute>
                 }
             />

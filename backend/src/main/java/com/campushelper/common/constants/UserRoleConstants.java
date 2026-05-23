@@ -1,12 +1,14 @@
 package com.campushelper.common.constants;
 
-import lombok.Data;
-import org.springframework.stereotype.Component;
-
-@Data
-@Component
+/**
+ * 用户角色常量类
+ */
 public class UserRoleConstants {
-    public final String ADMIN = "admin";
-
-    public final String USER = "user";
+    
+    public static final String ADMIN = "admin";
+    public static final String USER = "user";
+    
+    private UserRoleConstants() {
+        // 防止实例化
+    }
 }

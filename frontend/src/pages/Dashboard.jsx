@@ -11,6 +11,7 @@ import {
     Users,
     Sparkles
 } from "lucide-react";
+import {useNavigate} from "react-router-dom";
 
 export default function Dashboard() {
     const [currentSlide, setCurrentSlide] = useState(0);
@@ -28,26 +29,32 @@ export default function Dashboard() {
         return () => clearInterval(timer);
     }, []);
 
+    const navigate = useNavigate();
+
     const quickEntries = [
         {
             title: "任务大厅",
             desc: "查看校园互助与跑腿需求",
-            icon: ClipboardList
+            icon: ClipboardList,
+            href: "TaskHall"
         },
         {
-            title: "在线私聊",
+            title: "社区论坛",
             desc: "与同学即时沟通",
-            icon: MessageCircle
+            icon: MessageCircle,
+            href: "Formula"
         },
         {
             title: "月度排行",
             desc: "查看本月活跃贡献榜",
-            icon: Trophy
+            icon: Trophy,
+            href: "MonthlyRank"
         },
         {
             title: "个人主页",
             desc: "管理个人资料与任务",
-            icon: User
+            icon: User,
+            href: "Profile"
         }
     ];
 
@@ -129,26 +136,6 @@ export default function Dashboard() {
                             </div>
                         </div>
                     </div>
-
-                    {/* 导航 */}
-                    <div className="hidden md:flex items-center gap-10 text-white/85 text-sm">
-
-                        <button className="hover:text-white transition">
-                            首页
-                        </button>
-
-                        <button className="hover:text-white transition">
-                            任务大厅
-                        </button>
-
-                        <button className="hover:text-white transition">
-                            排行榜
-                        </button>
-
-                        <button className="hover:text-white transition">
-                            社区交流
-                        </button>
-                    </div>
                 </div>
             </div>
 
@@ -204,6 +191,7 @@ export default function Dashboard() {
 
                         {quickEntries.map((item, index) => {
                             const Icon = item.icon;
+                            const href = item.href;
 
                             return (
                                 <button
@@ -227,6 +215,8 @@ export default function Dashboard() {
                                             : ""
                                     }
                                     `}
+
+                                    onClick={() => navigate('/' + href)}
                                 >
                                     <div className="flex items-center justify-between mb-8">
 

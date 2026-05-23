@@ -6,12 +6,15 @@ import com.campushelper.VO.UserLoginVO;
 import com.campushelper.common.constants.JWTConstants;
 import com.campushelper.common.constants.UserRoleConstants;
 import com.campushelper.common.utils.JwtUtil;
+import com.campushelper.common.utils.PasswordUtil;
+import com.campushelper.config.JwtProperties;
 import com.campushelper.entity.Result;
 import com.campushelper.entity.User;
+import com.campushelper.service.UserProfileService;
 import com.campushelper.service.UserService;
+import jakarta.validation.Valid;
+import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.beans.BeanUtils;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.HashMap;
@@ -20,20 +23,16 @@ import java.util.Map;
 @RestController
 @Slf4j
 @RequestMapping("/user")
+@RequiredArgsConstructor
 public class UserController {
 
-    @Autowired
-    private UserService userService;
-
-    @Autowired
-    private JWTConstants jwtConstants;
-
-    @Autowired
-    private UserRoleConstants userRoleConstants;
+    private final UserService userService;
+    private final JwtProperties jwtProperties;
+    private final UserProfileService userProfileService;
 
     @PostMapping("/login")
-    public Result<UserLoginVO> login(@RequestBody UserLoginDTO userLoginDTO) {
-        log.info("用户登录：{}", userLoginDTO);
+    public Result<UserLoginVO> login(@Valid @RequestBody UserLoginDTO userLoginDTO) {
+        log.info("用户登录：{}", userLoginDTO.getStuID());
 
         // 1. 登录校验
         User user = userService.login(userLoginDTO.getStuID(), userLoginDTO.getPassword());
@@ -44,11 +43,11 @@ public class UserController {
 
         // 2. 生成JWT令牌
         Map<String, Object> claims = new HashMap<>();
-        claims.put(jwtConstants.getUSER_ID(), user.getStuID()); // 存入数据库真实用户ID
+        claims.put(JWTConstants.USER_ID, user.getStuID());
 
         String token = JwtUtil.createJWT(
-                jwtConstants.getADMIN_SE_KEY(),
-                jwtConstants.getTTL(),
+                jwtProperties.getAdminSecretKey(),
+                jwtProperties.getAdminTtl(),
                 claims
         );
 
@@ -61,30 +60,23 @@ public class UserController {
         return Result.success(userLoginVO);
     }
 
-
     @PostMapping("/register")
-    public Result<String> register(@RequestBody UserRegisterDTO userRegisterDTO) {
-        log.info("用户注册：{}", userRegisterDTO);
-
-        String stuID = userRegisterDTO.getStuID();
-
-        // 1. 查询学号是否已存在
-        if (userService.find(stuID)) {
-            // 已存在 → 直接返回错误
-            return Result.error("该学号已被注册");
+    public Result<String> register(@Valid @RequestBody UserRegisterDTO dto) {
+        log.info("用户注册：{}", dto.getStuID());
+        
+        if (userService.find(dto.getStuID())) {
+            return Result.error("repeated ID");
         }
 
-        // 2. 不存在 → 开始注册
-        User user = new User(
-                userRegisterDTO.getStuID(),
-                userRegisterDTO.getEmail(),
-                userRegisterDTO.getPassword(),
-                userRoleConstants.USER
-        );
-
+        // 加密密码
+        String encodedPassword = PasswordUtil.encode(dto.getPassword());
+        
+        User user = new User(dto.getStuID(), dto.getEmail(), encodedPassword, UserRoleConstants.USER);
         userService.register(user);
 
-        // 3. 返回成功
-        return Result.success("注册成功");
+        // 自动创建个人资料
+        userProfileService.initProfile(dto.getStuID());
+
+        return Result.success("registered successfully");
     }
 }

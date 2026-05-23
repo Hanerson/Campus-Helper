@@ -1,14 +1,16 @@
 package com.campushelper.common.constants;
 
-import lombok.Data;
-import org.springframework.stereotype.Component;
-
-@Data
-@Component
+/**
+ * JWT常量类
+ */
 public class JWTConstants {
-    private final String ADMIN_SE_KEY = "hanerson_hanson";
-
-    private final int TTL = 1800000;
-
-    private final String USER_ID = "user_id";
+    
+    /**
+     * JWT Claims中的用户ID键名
+     */
+    public static final String USER_ID = "user_id";
+    
+    private JWTConstants() {
+        // 防止实例化
+    }
 }

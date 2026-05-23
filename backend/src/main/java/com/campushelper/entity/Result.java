@@ -1,8 +1,14 @@
 package com.campushelper.entity;
 
+import lombok.Data;
+
+/**
+ * 统一响应结果封装
+ */
+@Data
 public class Result<T> {
 
-    // 响应码：200成功，500失败
+    // 响应码：200成功，400客户端错误，401未授权，500服务器错误
     private int code;
     // 提示信息
     private String msg;
@@ -11,10 +17,7 @@ public class Result<T> {
 
     // 成功（无数据）
     public static <T> Result<T> success() {
-        Result<T> result = new Result<>();
-        result.setCode(200);
-        result.setMsg("操作成功");
-        return result;
+        return success(null);
     }
 
     // 成功（带数据）
@@ -26,36 +29,16 @@ public class Result<T> {
         return result;
     }
 
-    // 失败
+    // 失败（默认500）
     public static <T> Result<T> error(String msg) {
+        return error(500, msg);
+    }
+    
+    // 失败（指定错误码）
+    public static <T> Result<T> error(int code, String msg) {
         Result<T> result = new Result<>();
-        result.setCode(500);
+        result.setCode(code);
         result.setMsg(msg);
         return result;
-    }
-
-    // getter & setter
-    public int getCode() {
-        return code;
-    }
-
-    public void setCode(int code) {
-        this.code = code;
-    }
-
-    public String getMsg() {
-        return msg;
-    }
-
-    public void setMsg(String msg) {
-        this.msg = msg;
-    }
-
-    public T getData() {
-        return data;
-    }
-
-    public void setData(T data) {
-        this.data = data;
     }
 }

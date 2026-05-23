@@ -1,7 +1,9 @@
 import React from 'react';
 import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
 import UserAuth from './pages/UserAuth';
-import Dashboard from "./pages/Dashboard.jsx";
+import Dashboard from './pages/Dashboard.jsx';
+import TaskHall from './pages/TaskHall.jsx'
+import Profile from './pages/Profile.jsx'
 
 // 1. 将路由逻辑抽离成一个子组件
 const RootRouter = () => {
@@ -10,6 +12,8 @@ const RootRouter = () => {
             <Route path="/login" element={<UserAuth />} />
             <Route path="/dashboard" element={<Dashboard />} />
             <Route path="/" element={<Navigate to="/login" replace />} />
+            <Route path="/TaskHall" element={(<h1>a test</h1>)} />
+            <Route path="Profile" element={<Profile/>}/>
         </Routes>
     );
 };

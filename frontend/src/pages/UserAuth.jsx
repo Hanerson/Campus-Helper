@@ -1,11 +1,16 @@
 import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { authAPI } from '../services/api';
 
 export default function UserAuth() {
     const navigate = useNavigate();
     const [isLogin, setIsLogin] = useState(true);
-    // 👇 把 username 直接改成 stuID
-    const [formData, setFormData] = useState({ stuID: '', password: '', confirmPassword: '', email: '' });
+    const [formData, setFormData] = useState({ 
+        stuID: '', 
+        password: '', 
+        confirmPassword: '', 
+        email: '' 
+    });
     const [error, setError] = useState('');
     const [loading, setLoading] = useState(false);
 
@@ -14,69 +19,75 @@ export default function UserAuth() {
         if (error) setError('');
     };
 
+    const validateForm = () => {
+        if (!isLogin) {
+            if (formData.password !== formData.confirmPassword) {
+                setError('两次输入的密码不一致');
+                return false;
+            }
+            if (formData.password.length < 6) {
+                setError('密码长度至少为6位');
+                return false;
+            }
+            const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+            if (!emailRegex.test(formData.email)) {
+                setError('邮箱格式不正确');
+                return false;
+            }
+        }
+        return true;
+    };
+
     const handleSubmit = async (e) => {
         e.preventDefault();
         setError('');
 
-        if (!isLogin && formData.password !== formData.confirmPassword) {
-            setError('两次输入的密码不一致');
+        if (!validateForm()) {
             return;
         }
 
         setLoading(true);
-        const endpoint = isLogin ? 'login' : 'register';
-
+        
         try {
-            // 👇 字段完全对应后端：stuID + password + email
-            const requestBody = isLogin
-                ? {
+            let result;
+            if (isLogin) {
+                // 登录
+                result = await authAPI.login({
                     stuID: formData.stuID,
                     password: formData.password
+                });
+                
+                if (result.code === 200 && result.data?.token) {
+                    localStorage.setItem("nju_auth_token", result.data.token);
+                    localStorage.setItem("current_stuId", formData.stuID);
+                    navigate('/dashboard');
+                } else {
+                    setError(result.msg || '登录失败');
                 }
-                : {
+            } else {
+                // 注册
+                result = await authAPI.register({
                     stuID: formData.stuID,
                     password: formData.password,
                     email: formData.email
-                };
-
-            const response = await fetch(`http://localhost:8080/user/${endpoint}`, {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify(requestBody),
-            });
-
-            const result = await response.json();
-
-            if (response.ok) {
+                });
+                
                 if (result.code === 200) {
-                    if (isLogin) {
-                        const token = result.data?.token;
-                        if (token) {
-                            localStorage.setItem('nju_auth_token', token);
-                            navigate('/dashboard');
-                        } else {
-                            setError('登录失败：未获取到令牌');
-                        }
-                    } else {
-                        setError('');
-                        setIsLogin(true);
-                    }
+                    alert('注册成功，请登录');
+                    setIsLogin(true);
+                    setFormData({ ...formData, password: '', confirmPassword: '' });
                 } else {
-                    setError(result.msg || (isLogin ? '登录失败' : '注册失败'));
+                    setError(result.msg || '注册失败');
                 }
-            } else {
-                setError(`服务器错误 ${response.status}`);
             }
-
         } catch (err) {
             console.error("请求异常：", err);
-            setError('网络异常或服务器未启动');
+            setError(err.message || '网络异常或服务器未启动');
         } finally {
             setLoading(false);
         }
     };
 
-    // ===================== 样式完全没动 =====================
     return (
         <div className="w-screen h-screen flex items-center justify-center bg-gray-50 overflow-hidden">
             <div className="w-full h-full flex bg-white">
@@ -91,7 +102,7 @@ export default function UserAuth() {
                     </div>
                     <div className="z-10 grid grid-cols-2 gap-4 border-t border-white/10 pt-8">
                         <div className="text-white"><div className="text-2xl font-mono">12,480+</div><div className="text-[10px] opacity-50">COMPLETED TASKS</div></div>
-                        <div className="text-white"><div className="text-2xl font-mono">99.2%</div><div className="text-[10px] opacity-50">SUCCESS RATE</div></div>
+                        <div className="text-white"><div className="text-2xl font-mono">99.2%</div><div className="text-[10px] opacity-50">COMPLETED TASKS</div></div>
                     </div>
                 </div>
 
@@ -114,14 +125,52 @@ export default function UserAuth() {
                             <div className="h-10 mb-4">{error && <div className="bg-red-50 text-red-600 text-xs p-3 border-l-2 border-red-500">{error}</div>}</div>
 
                             <form onSubmit={handleSubmit} className="space-y-4">
-                                {/* 👇 name 改成 stuID */}
-                                <input name="stuID" required value={formData.stuID} onChange={handleInputChange} placeholder="学号" className="w-full p-3 bg-gray-50 border border-gray-100 focus:outline-none focus:border-[#660874] text-sm" />
-                                {!isLogin && <input name="email" type="email" required value={formData.email} onChange={handleInputChange} placeholder="邮箱" className="w-full p-3 bg-gray-50 border border-gray-100 focus:outline-none focus:border-[#660874] text-sm" />}
-                                <input name="password" type="password" required value={formData.password} onChange={handleInputChange} placeholder="密码" className="w-full p-3 bg-gray-50 border border-gray-100 focus:outline-none focus:border-[#660874] text-sm" />
-                                {!isLogin && <input name="confirmPassword" type="password" required value={formData.confirmPassword} onChange={handleInputChange} placeholder="确认密码" className="w-full p-3 bg-gray-50 border border-gray-100 focus:outline-none focus:border-[#660874] text-sm" />}
+                                <input 
+                                    name="stuID" 
+                                    required 
+                                    value={formData.stuID} 
+                                    onChange={handleInputChange} 
+                                    placeholder="学号" 
+                                    className="w-full p-3 bg-gray-50 border border-gray-100 focus:outline-none focus:border-[#660874] text-sm" 
+                                />
+                                {!isLogin && (
+                                    <input 
+                                        name="email" 
+                                        type="email" 
+                                        required 
+                                        value={formData.email} 
+                                        onChange={handleInputChange} 
+                                        placeholder="邮箱" 
+                                        className="w-full p-3 bg-gray-50 border border-gray-100 focus:outline-none focus:border-[#660874] text-sm" 
+                                    />
+                                )}
+                                <input 
+                                    name="password" 
+                                    type="password" 
+                                    required 
+                                    value={formData.password} 
+                                    onChange={handleInputChange} 
+                                    placeholder="密码" 
+                                    className="w-full p-3 bg-gray-50 border border-gray-100 focus:outline-none focus:border-[#660874] text-sm" 
+                                />
+                                {!isLogin && (
+                                    <input 
+                                        name="confirmPassword" 
+                                        type="password" 
+                                        required 
+                                        value={formData.confirmPassword} 
+                                        onChange={handleInputChange} 
+                                        placeholder="确认密码" 
+                                        className="w-full p-3 bg-gray-50 border border-gray-100 focus:outline-none focus:border-[#660874] text-sm" 
+                                    />
+                                )}
                             </form>
                         </div>
-                        <button onClick={handleSubmit} disabled={loading} className="w-full bg-[#660874] text-white py-4 font-bold tracking-widest text-sm hover:bg-[#52045e] transition-all disabled:opacity-50">
+                        <button 
+                            onClick={handleSubmit} 
+                            disabled={loading} 
+                            className="w-full bg-[#660874] text-white py-4 font-bold tracking-widest text-sm hover:bg-[#520450] transition-all disabled:opacity-50"
+                        >
                             {loading ? 'PROCESSING...' : (isLogin ? 'SIGN IN' : 'REGISTER')}
                         </button>
                     </div>

@@ -7,21 +7,13 @@ mybatis:
   configuration:
     map-underscore-to-camel-case: true  # stu_id → stuID 自动转
 
-jwt:
-    # 设置jwt签名加密时使用的秘钥
-    admin-secret-key: itcast
-    # 设置jwt过期时间
-    admin-ttl: 7200000
-    # 设置前端传递过来的令牌名称
-    admin-token-name: token
-
 spring:
   application:
     name: campusHelper
 
   # 数据库配置
   datasource:
-    url: jdbc:mysql://localhost:3306/campus_helper?createDatabaseIfNotExist=true&useSSL=false&serverTimezone=Asia/Shanghai
+    url: jdbc:mysql://localhost:3306/campus_helper?createDatabaseIfNotExist=true&useSSL=false&serverTimezone=Asia/Shanghai&allowPublicKeyRetrieval=true
     username: root
     password: 123456
     driver-class-name: com.mysql.cj.jdbc.Driver
@@ -32,11 +24,14 @@ spring:
       idle-timeout: 300000
       connection-timeout: 20000
 
-  # JPA 配置（和 datasource 平级）
-  jpa:
-    hibernate:
-      ddl-auto: update
-    show-sql: true
-    properties:
-      hibernate:
-        format_sql: true
+# JWT配置
+campushelper:
+  jwt:
+    admin-secret-key: ${JWT_SECRET_KEY}
+    admin-ttl: 7200000
+    admin-token-name: Authorization
+
+# 应用配置
+app:
+  cors:
+    allowed-origin: ${CORS_ALLOWED_ORIGIN:http://localhost:5173}
