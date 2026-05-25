@@ -1,11 +1,9 @@
 import React, { useState, useEffect, useRef } from "react";
 import {
-    User,
     Mail,
     MapPin,
     GraduationCap,
     Lock,
-    Eye,
     Save,
     FileText,
     ArrowLeft,
@@ -362,10 +360,16 @@ export default function Profile() {
                                                 {/* 操作管理区：直接挂接后端控制器动作 */}
                                                 <div className="flex items-center gap-3 self-end sm:self-center">
                                                     <button
+                                                        onClick={() => navigate(`/taskpublisher/${task.id}`)}
+                                                        className="px-3 py-1.5 border border-[#E8E5EC] text-xs font-medium bg-white text-gray-600 hover:border-black transition"
+                                                    >
+                                                        编辑任务
+                                                    </button>
+                                                    <button
                                                         onClick={() => navigate(`/taskhall/${task.id}`)}
                                                         className="px-3 py-1.5 border border-[#E8E5EC] text-xs font-medium bg-white text-gray-600 hover:border-black transition"
                                                     >
-                                                        管理详情
+                                                        查看详情
                                                     </button>
                                                     <button
                                                         onClick={() => handleDeleteTask(task.id, task.title)}

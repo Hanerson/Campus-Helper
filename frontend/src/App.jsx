@@ -62,6 +62,15 @@ const RootRouter = () => {
                 }
             />
 
+            <Route
+                path="/taskpublisher/:id"
+                element={
+                    <ProtectedRoute>
+                        <TaskPublisher />
+                    </ProtectedRoute>
+                }
+            />
+
             {/* 自动重定向：访问根路径时，根据是否有 token 决定去哪 */}
             <Route path="/" element={<Navigate to="/dashboard" replace />} />
 

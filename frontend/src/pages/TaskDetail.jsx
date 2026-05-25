@@ -19,6 +19,8 @@ export default function TaskDetail() {
     const [task, setTask] = useState(null);
     const [loading, setLoading] = useState(true);
 
+    const [images, setImages] = useState(null);
+
     // 获取任务详情
     useEffect(() => {
         const fetchTaskDetail = async () => {
@@ -32,6 +34,14 @@ export default function TaskDetail() {
                 const result = await taskAPI.getTaskDetail(id);
                 if (result.code === 200 && result.data) {
                     setTask(result.data);
+                    // 解析JSON格式的图片URL列表
+                    try {
+                        const imagesArray = result.data.images ? JSON.parse(result.data.images) : [];
+                        setImages(imagesArray);
+                    } catch (e) {
+                        console.error('解析图片URL失败', e);
+                        setImages([]);
+                    }
                 }
             } catch (err) {
                 console.error('获取任务详情失败', err);
@@ -151,15 +161,19 @@ export default function TaskDetail() {
                         )}
 
                         {/* 附属网络图片占位 */}
-                        {task.images && (
+                        {images && images.length > 0 && (
                             <div className="space-y-4 pt-4">
                                 <h4 className="font-bold text-sm text-gray-400 uppercase">相关附件图片</h4>
-                                <div className="w-full h-80 border border-[#E8E5EC] overflow-hidden bg-gray-50">
-                                    <img
-                                        src={task.images}
-                                        alt="任务附件"
-                                        className="w-full h-full object-cover"
-                                    />
+                                <div className="grid grid-cols-2 md:grid-cols-3 gap-4">
+                                    {images.map((imgUrl, index) => (
+                                        <div key={index} className="w-full aspect-square border border-[#E8E5EC] overflow-hidden bg-gray-50 rounded-lg">
+                                            <img
+                                                src={imgUrl}
+                                                alt={`任务附件${index + 1}`}
+                                                className="w-full h-full object-cover hover:scale-105 transition-transform duration-300"
+                                            />
+                                        </div>
+                                    ))}
                                 </div>
                             </div>
                         )}

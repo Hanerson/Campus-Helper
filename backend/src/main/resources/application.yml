@@ -1,14 +1,12 @@
 server:
   port: 8080
 
-
 mybatis:
-  mapper-locations: classpath:mapper/*.xml  # 如果你以后用xml
+  mapper-locations: classpath:mapper/*.xml
   configuration:
-    map-underscore-to-camel-case: true  # stu_id → stuID 自动转
+    map-underscore-to-camel-case: true
 
 spring:
-
   servlet:
     multipart:
       max-file-size: 10MB
@@ -17,13 +15,12 @@ spring:
   application:
     name: campusHelper
 
-  # 数据库配置
+  # 数据库配置（不动）
   datasource:
     url: jdbc:mysql://localhost:3306/campus_helper?createDatabaseIfNotExist=true&useSSL=false&serverTimezone=Asia/Shanghai&allowPublicKeyRetrieval=true
     username: root
     password: 123456
     driver-class-name: com.mysql.cj.jdbc.Driver
-    # 连接池配置（已生效）
     hikari:
       minimum-idle: 5
       maximum-pool-size: 20
@@ -41,7 +38,6 @@ campushelper:
 app:
   cors:
     allowed-origin: ${CORS_ALLOWED_ORIGIN:http://localhost:5173}
-
 
 aliyun:
   oss:
