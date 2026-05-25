@@ -5,6 +5,7 @@ import Dashboard from './pages/Dashboard.jsx';
 import TaskList from './pages/TaskList.jsx';
 import TaskDetail from './pages/TaskDetail.jsx';
 import Profile from './pages/Profile.jsx';
+import TaskPublisher from './pages/TaskPublisher.jsx';
 import ProtectedRoute from './components/ProtectedRoute';
 
 // 路由配置
@@ -48,6 +49,15 @@ const RootRouter = () => {
                 element={
                     <ProtectedRoute>
                         <Profile />
+                    </ProtectedRoute>
+                }
+            />
+
+            <Route
+                path="/taskpublisher"
+                element={
+                    <ProtectedRoute>
+                        <TaskPublisher />
                     </ProtectedRoute>
                 }
             />

@@ -103,7 +103,7 @@ export default function Dashboard() {
             title: "个人主页",
             desc: "管理个人资料与任务",
             icon: User,
-            href: "Profile"
+            href: "profile"
         }
     ];
 
@@ -163,7 +163,7 @@ export default function Dashboard() {
 
                     {/* 个人资料展示 */}
                     <button
-                        onClick={() => navigate('/Profile')}
+                        onClick={() => navigate('/profile')}
                         className="flex items-center gap-3 bg-white/10 backdrop-blur-xl border border-white/20 px-4 py-2 hover:bg-white/20 transition cursor-pointer"
                     >
                         {/* 头像 */}

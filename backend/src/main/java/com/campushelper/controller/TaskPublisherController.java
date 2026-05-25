@@ -1,0 +1,167 @@
+package com.campushelper.controller;
+
+import com.campushelper.common.UserContext;
+import com.campushelper.common.utils.AliyunOssUtil;
+import com.campushelper.entity.Result;
+import com.campushelper.entity.Task;
+import com.campushelper.service.TaskPublisherService;
+import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.web.bind.annotation.*;
+import org.springframework.web.multipart.MultipartFile;
+
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+
+@RestController
+@RequestMapping("/task/publisher")
+@RequiredArgsConstructor
+@Slf4j
+public class TaskPublisherController {
+
+    private final TaskPublisherService taskPublisherService;
+    private final AliyunOssUtil aliyunOssUtil;
+
+    /**
+     * 发布任务
+     */
+    @PostMapping("/publish")
+    public Result<Task> publishTask(@RequestBody Task task) {
+        String stuId = UserContext.getCurrentId();
+        log.info("用户 {} 发布任务: {}", stuId, task.getTitle());
+        
+        // 设置发布人
+        task.setPublisherStuId(stuId);
+        
+        Task publishedTask = taskPublisherService.publishTask(task);
+        return Result.success(publishedTask);
+    }
+
+    /**
+     * 查询任务详情
+     */
+    @GetMapping("/{id}")
+    public Result<Task> getTaskDetail(@PathVariable Long id) {
+        log.info("查询任务详情，任务ID: {}", id);
+        Task task = taskPublisherService.getTaskById(id);
+        
+        if (task == null) {
+            return Result.error("任务不存在");
+        }
+        
+        return Result.success(task);
+    }
+
+    /**
+     * 分页查询我发布的任务
+     */
+    @GetMapping("/my-tasks")
+    public Result<Map<String, Object>> getMyTasks(
+            @RequestParam(defaultValue = "1") int pageNum,
+            @RequestParam(defaultValue = "10") int pageSize) {
+        
+        String stuId = UserContext.getCurrentId();
+        log.info("用户 {} 查询我的任务列表，页码: {}, 每页数量: {}", stuId, pageNum, pageSize);
+        
+        Map<String, Object> result = taskPublisherService.getMyTasks(stuId, pageNum, pageSize);
+        return Result.success(result);
+    }
+
+    /**
+     * 更新任务
+     */
+    @PutMapping("/update/{id}")
+    public Result<String> updateTask(@PathVariable Long id, @RequestBody Task task) {
+        String stuId = UserContext.getCurrentId();
+        log.info("用户 {} 更新任务，任务ID: {}", stuId, id);
+        
+        // 确保ID一致
+        task.setId(id);
+        
+        try {
+            taskPublisherService.updateTask(task, stuId);
+            return Result.success("更新成功");
+        } catch (RuntimeException e) {
+            return Result.error(e.getMessage());
+        }
+    }
+
+    /**
+     * 删除任务
+     */
+    @DeleteMapping("/delete/{id}")
+    public Result<String> deleteTask(@PathVariable Long id) {
+        String stuId = UserContext.getCurrentId();
+        log.info("用户 {} 删除任务，任务ID: {}", stuId, id);
+        
+        try {
+            taskPublisherService.deleteTask(id, stuId);
+            return Result.success("删除成功");
+        } catch (RuntimeException e) {
+            return Result.error(e.getMessage());
+        }
+    }
+
+    /**
+     * 批量上传任务图片到阿里云OSS
+     * @param files 多个图片文件
+     * @return 图片URL列表
+     */
+    @PostMapping("/upload-images")
+    public Result<List<String>> uploadTaskImages(@RequestParam("files") MultipartFile[] files) {
+        String stuId = UserContext.getCurrentId();
+        log.info("用户 {} 上传任务图片，数量: {}", stuId, files.length);
+
+        // 1. 验证文件数组
+        if (files == null || files.length == 0) {
+            return Result.error("上传文件不能为空");
+        }
+
+        // 2. 限制最多上传9张图片
+        if (files.length > 9) {
+            return Result.error("最多只能上传9张图片");
+        }
+
+        List<String> imageUrls = new ArrayList<>();
+
+        // 3. 逐个上传到阿里云OSS
+        for (MultipartFile file : files) {
+            // 验证文件是否为空
+            if (file.isEmpty()) {
+                continue;
+            }
+
+            // 验证文件类型（只允许图片）
+            String contentType = file.getContentType();
+            if (contentType == null || !contentType.startsWith("image/")) {
+                log.warn("跳过非图片文件: {}", file.getOriginalFilename());
+                continue;
+            }
+
+            // 验证文件大小（限制5MB）
+            if (file.getSize() > 5 * 1024 * 1024) {
+                log.warn("跳过超过5MB的文件: {}", file.getOriginalFilename());
+                continue;
+            }
+
+            try {
+                // 上传到阿里云OSS
+                String imageUrl = aliyunOssUtil.upload(file);
+                imageUrls.add(imageUrl);
+            } catch (Exception e) {
+                log.error("上传图片失败: {}", file.getOriginalFilename(), e);
+                // 继续上传其他图片，不中断整个流程
+            }
+        }
+
+        // 4. 返回所有成功上传的图片URL
+        if (imageUrls.isEmpty()) {
+            return Result.error("所有图片上传失败");
+        }
+
+        log.info("成功上传 {} 张图片", imageUrls.size());
+        return Result.success(imageUrls);
+    }
+}
