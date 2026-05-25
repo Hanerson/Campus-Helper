@@ -34,4 +34,10 @@ public interface UserProfileMapper {
             "contact_wex=#{contactWex} " +
             "WHERE stu_id=#{stuId}")
     int updateProfile(UserProfile profile);
+
+    /**
+     * 更新用户头像
+     */
+    @Update("UPDATE user_profile SET avatar_url=#{avatarUrl} WHERE stu_id=#{stuId}")
+    int updateAvatar(@Param("stuId") String stuId, @Param("avatarUrl") String avatarUrl);
 }

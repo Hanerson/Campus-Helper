@@ -1,12 +1,14 @@
 package com.campushelper.controller;
 
 import com.campushelper.common.UserContext;
+import com.campushelper.common.utils.AliyunOssUtil;
 import com.campushelper.entity.Result;
 import com.campushelper.entity.UserProfile;
 import com.campushelper.service.UserProfileService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.web.multipart.MultipartFile;
 
 @RestController
 @RequestMapping("/user/profile")
@@ -15,6 +17,7 @@ import org.springframework.web.bind.annotation.*;
 public class UserProfileController {
 
     private final UserProfileService userProfileService;
+    private final AliyunOssUtil aliyunOssUtil;
 
     /**
      * 获取个人资料
@@ -45,5 +48,31 @@ public class UserProfileController {
         userProfileService.updateProfile(profile);
         
         return Result.success("更新成功");
+    }
+
+    @PostMapping("/upload-avatar")
+    public Result<String> uploadAvatar(@RequestParam("file") MultipartFile file) {
+        String stuId = UserContext.getCurrentId();
+        log.info("用户 {} 上传头像", stuId);
+
+        // 1. 验证文件是否为空
+        if (file == null || file.isEmpty()) {
+            return Result.error("上传文件不能为空");
+        }
+
+        // 2. 验证文件类型（只允许图片）
+        String contentType = file.getContentType();
+        if (contentType == null || !contentType.startsWith("image/")) {
+            return Result.error("只允许上传图片文件");
+        }
+
+        // 3. 上传到阿里云OSS
+        String avatarUrl = aliyunOssUtil.upload(file);
+
+        // 4. 更新用户资料中的头像URL
+        userProfileService.updateAvatar(stuId, avatarUrl);
+
+        // 5. 返回URL给前端
+        return Result.success(avatarUrl);
     }
 }

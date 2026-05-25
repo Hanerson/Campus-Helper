@@ -9,12 +9,61 @@ import {
     ChevronRight,
     Flame,
     Users,
-    Sparkles
+    Sparkles,
+    MapPin,
+    Clock,
+    Tag
 } from "lucide-react";
 import {useNavigate} from "react-router-dom";
+import { profileAPI, taskAPI } from "../services/api";
 
 export default function Dashboard() {
     const [currentSlide, setCurrentSlide] = useState(0);
+    const [tasks, setTasks] = useState([]);
+    const [loading, setLoading] = useState(true);
+    const [userInfo, setUserInfo] = useState({
+        nickname: '',
+        avatarUrl: '',
+        email: ''
+    });
+
+    // 获取用户信息
+    useEffect(() => {
+        const fetchUserInfo = async () => {
+            try {
+                const result = await profileAPI.getProfile();
+                if (result.code === 200 && result.data) {
+                    setUserInfo({
+                        nickname: result.data.nickname || '用户',
+                        avatarUrl: result.data.avatarUrl || '',
+                        email: localStorage.getItem('current_stuId') + '@nju.edu.cn'
+                    });
+                }
+            } catch (err) {
+                console.error('获取用户信息失败', err);
+            }
+        };
+
+        fetchUserInfo();
+    }, []);
+
+    // 获取任务列表（最多10条）
+    useEffect(() => {
+        const fetchTasks = async () => {
+            try {
+                const result = await taskAPI.getTaskList({ pageNum: 1, pageSize: 10 });
+                if (result.code === 200 && result.data) {
+                    setTasks(result.data.list || []);
+                }
+            } catch (err) {
+                console.error('获取任务列表失败', err);
+            } finally {
+                setLoading(false);
+            }
+        };
+
+        fetchTasks();
+    }, []);
 
     const banners = [
         "https://images.unsplash.com/photo-1562774053-701939374585?q=80&w=2000",
@@ -58,32 +107,7 @@ export default function Dashboard() {
         }
     ];
 
-    const urgentTasks = [
-        {
-            title: "仙林校区代取实验模型零件",
-            location: "计算机系馆",
-            price: "￥30",
-            urgent: true
-        },
-        {
-            title: "鼓楼校区帮忙打印课程论文",
-            location: "教学楼 A 区",
-            price: "￥18",
-            urgent: true
-        },
-        {
-            title: "寻找羽毛球双打队友",
-            location: "体育馆",
-            price: "长期",
-            urgent: false
-        },
-        {
-            title: "帮忙代拿快递",
-            location: "南苑宿舍",
-            price: "￥12",
-            urgent: false
-        }
-    ];
+
 
     const leaderboard = [
         {
@@ -136,6 +160,31 @@ export default function Dashboard() {
                             </div>
                         </div>
                     </div>
+
+                    {/* 个人资料展示 */}
+                    <button
+                        onClick={() => navigate('/Profile')}
+                        className="flex items-center gap-3 bg-white/10 backdrop-blur-xl border border-white/20 px-4 py-2 hover:bg-white/20 transition cursor-pointer"
+                    >
+                        {/* 头像 */}
+                        <div className="w-10 h-10 rounded-full overflow-hidden border-2 border-white/50">
+                            <img
+                                src={userInfo.avatarUrl || `https://api.dicebear.com/7.x/avataaars/svg?seed=${localStorage.getItem('current_stuId')}`}
+                                alt="头像"
+                                className="w-full h-full object-cover"
+                            />
+                        </div>
+
+                        {/* 昵称和邮箱 */}
+                        <div className="text-left">
+                            <div className="text-white font-semibold text-sm">
+                                {userInfo.nickname || '加载中...'}
+                            </div>
+                            <div className="text-white/60 text-xs">
+                                {userInfo.email || ''}
+                            </div>
+                        </div>
+                    </button>
                 </div>
             </div>
 
@@ -305,7 +354,7 @@ export default function Dashboard() {
 
                             <div>
                                 <h2 className="text-3xl font-bold">
-                                    加急任务
+                                    最新任务
                                 </h2>
 
                                 <p className="text-[#666] mt-3">
@@ -313,68 +362,102 @@ export default function Dashboard() {
                                 </p>
                             </div>
 
-                            <button className="text-[#5A2A83] font-semibold hover:opacity-70 transition">
+                            <button 
+                                onClick={() => navigate('/TaskHall')}
+                                className="text-[#5A2A83] font-semibold hover:opacity-70 transition flex items-center gap-1"
+                            >
                                 查看全部
+                                <ChevronRight size={16} />
                             </button>
                         </div>
 
                         <div>
-
-                            {urgentTasks.map((task, index) => (
-                                <div
-                                    key={index}
-                                    className="
-                                        px-8
-                                        py-7
-                                        border-b
-                                        border-[#E8E5EC]
-                                        hover:bg-[#FAF8FC]
-                                        transition
-                                        cursor-pointer
-                                        flex
-                                        items-center
-                                        justify-between
-                                    "
-                                >
-                                    <div className="flex items-start gap-5">
-
-                                        <div className="mt-1">
-
-                                            {task.urgent ? (
-                                                <div className="w-11 h-11 rounded-full bg-red-50 text-red-500 flex items-center justify-center">
-                                                    <Flame size={18} />
-                                                </div>
-                                            ) : (
-                                                <div className="w-11 h-11 rounded-full bg-[#F3EDF8] text-[#5A2A83] flex items-center justify-center">
-                                                    <ClipboardList size={18} />
-                                                </div>
-                                            )}
-                                        </div>
-
-                                        <div>
-
-                                            <div className="text-xl font-semibold">
-                                                {task.title}
-                                            </div>
-
-                                            <div className="mt-3 text-[#666]">
-                                                {task.location}
-                                            </div>
-                                        </div>
-                                    </div>
-
-                                    <div className="text-right">
-
-                                        <div className="text-2xl font-bold text-[#5A2A83]">
-                                            {task.price}
-                                        </div>
-
-                                        <div className="text-sm text-[#888] mt-2">
-                                            点击查看详情
-                                        </div>
-                                    </div>
+                            {loading ? (
+                                <div className="px-8 py-12 text-center text-gray-500">
+                                    加载中...
                                 </div>
-                            ))}
+                            ) : tasks.length === 0 ? (
+                                <div className="px-8 py-12 text-center">
+                                    <div className="text-gray-400 mb-2">暂无任务</div>
+                                    <div className="text-sm text-gray-500">快去任务大厅看看吧</div>
+                                </div>
+                            ) : (
+                                tasks.map((task) => (
+                                    <div
+                                        key={task.id}
+                                        className="
+                                            px-8
+                                            py-6
+                                            border-b
+                                            border-[#E8E5EC]
+                                            hover:bg-[#FAF8FC]
+                                            transition
+                                            cursor-pointer
+                                        "
+                                        onClick={() => navigate(`/TaskHall/${task.id}`)}
+                                    >
+                                        <div className="flex items-start justify-between gap-4">
+                                            {/* 左侧信息 */}
+                                            <div className="flex-1">
+                                                {/* 标题和加急标签 */}
+                                                <div className="flex items-center gap-3 mb-3">
+                                                    {task.isUrgent === 1 && (
+                                                        <span className="px-2 py-1 bg-red-50 text-red-600 text-xs font-bold rounded flex items-center gap-1">
+                                                            <Flame size={12} />
+                                                            加急
+                                                        </span>
+                                                    )}
+                                                    <h3 className="text-lg font-semibold text-[#1F1F1F] line-clamp-1">
+                                                        {task.title}
+                                                    </h3>
+                                                </div>
+
+                                                {/* 描述 */}
+                                                {task.description && (
+                                                    <p className="text-sm text-[#666] mb-4 line-clamp-2">
+                                                        {task.description}
+                                                    </p>
+                                                )}
+
+                                                {/* 底部信息栏 */}
+                                                <div className="flex items-center gap-6 text-sm text-[#888]">
+                                                    {/* 地点 */}
+                                                    <div className="flex items-center gap-1">
+                                                        <MapPin size={14} />
+                                                        <span>{task.location}</span>
+                                                    </div>
+
+                                                    {/* 分类 */}
+                                                    {task.category && (
+                                                        <div className="flex items-center gap-1">
+                                                            <Tag size={14} />
+                                                            <span>{task.category}</span>
+                                                        </div>
+                                                    )}
+
+                                                    {/* 截止时间 */}
+                                                    {task.endTime && (
+                                                        <div className="flex items-center gap-1">
+                                                            <Clock size={14} />
+                                                            <span>截止: {new Date(task.endTime).toLocaleDateString('zh-CN')}</span>
+                                                        </div>
+                                                    )}
+                                                </div>
+                                            </div>
+
+                                            {/* 右侧价格 */}
+                                            <div className="text-right shrink-0">
+                                                <div className="text-2xl font-bold text-[#5A2A83]">
+                                                    {task.price === '0' || task.price === '免费' ? '免费' : `￥${task.price}`}
+                                                </div>
+                                                <div className="text-xs text-[#888] mt-1">
+                                                    点击查看详情
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                ))
+                            )}
                         </div>
                     </div>
 

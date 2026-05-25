@@ -38,4 +38,14 @@ public class UserProfileService {
     public void updateProfile(UserProfile profile) {
         userProfileMapper.updateProfile(profile);
     }
+
+    /**
+     * 更新用户头像
+     * @param stuId 学号
+     * @param avatarUrl 头像URL
+     */
+    @Transactional
+    public void updateAvatar(String stuId, String avatarUrl) {
+        userProfileMapper.updateAvatar(stuId, avatarUrl);
+    }
 }

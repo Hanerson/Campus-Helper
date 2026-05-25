@@ -2,18 +2,61 @@ import React from 'react';
 import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
 import UserAuth from './pages/UserAuth';
 import Dashboard from './pages/Dashboard.jsx';
-import TaskHall from './pages/TaskHall.jsx'
-import Profile from './pages/Profile.jsx'
+import TaskList from './pages/TaskList.jsx';
+import TaskDetail from './pages/TaskDetail.jsx';
+import Profile from './pages/Profile.jsx';
+import ProtectedRoute from './components/ProtectedRoute';
 
-// 1. 将路由逻辑抽离成一个子组件
+// 路由配置
 const RootRouter = () => {
     return (
         <Routes>
+            {/* 公共路由：登录与注册 */}
             <Route path="/login" element={<UserAuth />} />
-            <Route path="/dashboard" element={<Dashboard />} />
-            <Route path="/" element={<Navigate to="/login" replace />} />
-            <Route path="/TaskHall" element={(<h1>a test</h1>)} />
-            <Route path="Profile" element={<Profile/>}/>
+
+            {/* 受保护路由：必须登录后访问 */}
+            <Route
+
+                path="/dashboard"
+                element={
+                    <ProtectedRoute>
+                        <Dashboard />
+                    </ProtectedRoute>
+                }
+            />
+
+            <Route
+                path="/taskhall"
+                element={
+                    <ProtectedRoute>
+                        <TaskList />
+                    </ProtectedRoute>
+                }
+            />
+
+            <Route
+                path="/taskhall/:id"
+                element={
+                    <ProtectedRoute>
+                        <TaskDetail />
+                    </ProtectedRoute>
+                }
+            />
+
+            <Route
+                path="/profile"
+                element={
+                    <ProtectedRoute>
+                        <Profile />
+                    </ProtectedRoute>
+                }
+            />
+
+            {/* 自动重定向：访问根路径时，根据是否有 token 决定去哪 */}
+            <Route path="/" element={<Navigate to="/dashboard" replace />} />
+
+            {/* 404 页面处理 */}
+            <Route path="*" element={<div className="flex items-center justify-center h-screen">404 - 页面不存在</div>} />
         </Routes>
     );
 };

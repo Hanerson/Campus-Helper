@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useRef } from "react";
 import {
     User,
     Mail,
@@ -9,7 +9,8 @@ import {
     Save,
     FileText,
     History,
-    ArrowLeft
+    ArrowLeft,
+    LogOut
 } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import { profileAPI } from "../services/api";
@@ -18,6 +19,8 @@ export default function Profile() {
     const navigate = useNavigate();
     const [isEditing, setIsEditing] = useState(false);
     const [loading, setLoading] = useState(true);
+    const [uploading, setUploading] = useState(false);
+    const fileInputRef = useRef(null);
 
     // 静态南京大学校园全景大图
     const njuStaticBanner = "https://images.unsplash.com/photo-1562774053-701939374585?q=80&w=2000";
@@ -92,6 +95,64 @@ export default function Profile() {
         }
     };
 
+    // 处理头像点击事件
+    const handleAvatarClick = () => {
+        fileInputRef.current.click();
+    };
+
+    // 处理头像上传
+    const handleAvatarChange = async (e) => {
+        const file = e.target.files[0];
+        if (!file) return;
+
+        // 验证文件类型
+        if (!file.type.startsWith('image/')) {
+            alert('请选择图片文件');
+            return;
+        }
+
+        // 验证文件大小（限制5MB）
+        if (file.size > 5 * 1024 * 1024) {
+            alert('图片大小不能超过5MB');
+            return;
+        }
+
+        setUploading(true);
+        try {
+            const result = await profileAPI.uploadAvatar(file);
+            
+            if (result.code === 200 && result.data) {
+                // 更新本地状态
+                setProfileData(prev => ({
+                    ...prev,
+                    avatarUrl: result.data
+                }));
+                alert('头像上传成功！');
+            }
+        } catch (err) {
+            console.error('头像上传失败', err);
+            alert('头像上传失败，请重试');
+        } finally {
+            setUploading(false);
+            // 清空input，允许重复选择同一文件
+            e.target.value = '';
+        }
+    };
+
+    // 处理登出
+    const handleLogout = () => {
+        if (!window.confirm('确定要退出登录吗？')) {
+            return;
+        }
+
+        // 清除本地存储的 token 和用户信息
+        localStorage.removeItem('nju_auth_token');
+        localStorage.removeItem('current_stuId');
+        
+        // 跳转到登录页
+        navigate('/login');
+    };
+
     if (loading) {
         return (
             <div className="min-h-screen bg-[#F7F7F5] flex items-center justify-center">
@@ -160,13 +221,32 @@ export default function Profile() {
                     {/* 左侧名片 */}
                     <div className="col-span-12 lg:col-span-4 border-b lg:border-b-0 lg:border-r border-[#E8E5EC] p-8 md:p-10 bg-[#FAFAFA]">
                         <div className="flex flex-col items-center text-center pb-8 border-b border-[#E8E5EC]">
-                            <div className="w-28 h-28 p-1 border border-[#5A2A83] bg-white">
+                            <div 
+                                className="w-28 h-28 p-1 border border-[#5A2A83] bg-white cursor-pointer hover:opacity-80 transition relative group"
+                                onClick={handleAvatarClick}
+                                title="点击更换头像"
+                            >
                                 <img
-                                    src={`https://api.dicebear.com/7.x/avataaars/svg?seed=${profileData.stuId}`}
+                                    src={profileData.avatarUrl || `https://api.dicebear.com/7.x/avataaars/svg?seed=${profileData.stuId}`}
                                     alt="头像"
                                     className="w-full h-full object-cover"
                                 />
+                                {uploading && (
+                                    <div className="absolute inset-0 bg-black/50 flex items-center justify-center">
+                                        <div className="text-white text-xs">上传中...</div>
+                                    </div>
+                                )}
+                                <div className="absolute inset-0 bg-black/0 group-hover:bg-black/20 transition flex items-center justify-center opacity-0 group-hover:opacity-100">
+                                    <span className="text-white text-xs font-medium">更换头像</span>
+                                </div>
                             </div>
+                            <input
+                                ref={fileInputRef}
+                                type="file"
+                                accept="image/*"
+                                onChange={handleAvatarChange}
+                                className="hidden"
+                            />
                             <h2 className="text-2xl font-bold mt-4">{profileData.nickname}</h2>
                             <p className="text-[#666] text-sm mt-1">学号：{profileData.stuId}</p>
                         </div>
@@ -205,6 +285,18 @@ export default function Profile() {
                                     </div>
                                     <button className="text-xs text-[#5A2A83] font-bold hover:underline flex items-center gap-1">
                                         <Eye size={12} /> 修改密码
+                                    </button>
+                                </div>
+                                <div className="p-4 bg-white border border-[#E8E5EC] flex justify-between items-center text-sm">
+                                    <div>
+                                        <div className="text-gray-500 text-xs">当前登录状态</div>
+                                        <div className="mt-1 font-semibold text-green-600">已登录</div>
+                                    </div>
+                                    <button 
+                                        onClick={handleLogout}
+                                        className="text-xs text-red-600 font-bold hover:underline flex items-center gap-1"
+                                    >
+                                        <LogOut size={12} /> 退出登录
                                     </button>
                                 </div>
                             </div>
