@@ -16,6 +16,7 @@ import java.util.Map;
 public class TaskAccepterController {
 
     private final TaskAccepterService taskAccepterService;
+    private final com.campushelper.service.TaskCompletionService taskCompletionService;
 
     /**
      * 分页查询所有可用任务
@@ -88,5 +89,21 @@ public class TaskAccepterController {
         log.info("搜索任务: {}, 页码: {}, 每页数量: {}", keyword, pageNum, pageSize);
         Map<String, Object> result = taskAccepterService.searchTasks(keyword.trim(), pageNum, pageSize);
         return Result.success(result);
+    }
+
+    /**
+     * 接受任务（接单）
+     */
+    @PostMapping("/accept-task/{taskId}")
+    public Result<Map<String, Object>> acceptTask(@PathVariable Long taskId) {
+        log.info("用户尝试接单，任务ID: {}", taskId);
+        
+        Map<String, Object> result = taskCompletionService.acceptTask(taskId);
+        
+        if ((Boolean) result.get("success")) {
+            return Result.success(result);
+        } else {
+            return Result.error((String) result.get("message"));
+        }
     }
 }

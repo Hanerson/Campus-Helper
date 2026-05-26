@@ -15,7 +15,8 @@ import {
     Tag
 } from "lucide-react";
 import {useNavigate} from "react-router-dom";
-import { profileAPI, taskAPI } from "../services/api";
+import { profileAPI, taskAPI, taskCompletionAPI } from "../services/api";
+import LoginReminderModal from '../components/LoginReminderModal';
 
 export default function Dashboard() {
     const [currentSlide, setCurrentSlide] = useState(0);
@@ -26,6 +27,10 @@ export default function Dashboard() {
         avatarUrl: '',
         email: ''
     });
+    
+    // 登录提醒相关状态
+    const [showReminder, setShowReminder] = useState(false);
+    const [reminders, setReminders] = useState(null);
 
     // 获取用户信息
     useEffect(() => {
@@ -45,6 +50,28 @@ export default function Dashboard() {
         };
 
         fetchUserInfo();
+    }, []);
+    
+    // 检查登录提醒
+    useEffect(() => {
+        const checkLoginReminders = async () => {
+            try {
+                const result = await taskCompletionAPI.getLoginReminders();
+                if (result.code === 200 && result.data) {
+                    const { pendingConfirmTasks = [], acceptedTasks = [] } = result.data;
+                    
+                    // 只有当有待处理任务时才显示弹窗
+                    if (pendingConfirmTasks.length > 0 || acceptedTasks.length > 0) {
+                        setReminders(result.data);
+                        setShowReminder(true);
+                    }
+                }
+            } catch (err) {
+                console.error('获取登录提醒失败', err);
+            }
+        };
+        
+        checkLoginReminders();
     }, []);
 
     // 获取任务列表（最多10条）
@@ -364,9 +391,16 @@ export default function Dashboard() {
 
                             <button 
                                 onClick={() => navigate('/TaskHall')}
-                                className="text-[#5A2A83] font-semibold hover:opacity-70 transition flex items-center gap-1"
+                                className="text-[#5A2A83] font-semibold hover:opacity-50 transition flex items-center gap-1"
                             >
                                 查看全部
+                                <ChevronRight size={16} />
+                            </button>
+                            <button
+                                onClick={() => navigate('/taskpublisher')}
+                                className="text-[#5A2A83] font-semibold hover:opacity-50 transition flex items-center gap-1"
+                            >
+                                发布新需求
                                 <ChevronRight size={16} />
                             </button>
                         </div>
@@ -448,7 +482,7 @@ export default function Dashboard() {
                                             {/* 右侧价格 */}
                                             <div className="text-right shrink-0">
                                                 <div className="text-2xl font-bold text-[#5A2A83]">
-                                                    {task.price === '0' || task.price === '免费' ? '免费' : `￥${task.price}`}
+                                                    {task.price === '0' || task.price === '免费' ? '免费' : `${task.price}`}
                                                 </div>
                                                 <div className="text-xs text-[#888] mt-1">
                                                     点击查看详情
@@ -646,6 +680,29 @@ export default function Dashboard() {
                     </div>
                 </footer>
             </main>
+            
+            {/* 登录提醒弹窗 */}
+            <LoginReminderModal
+                visible={showReminder}
+                reminders={reminders}
+                onClose={() => setShowReminder(false)}
+                onConfirm={(taskId) => {
+                    // 从列表中移除已确认的任务
+                    if (reminders && reminders.pendingConfirmTasks) {
+                        const updatedReminders = {
+                            ...reminders,
+                            pendingConfirmTasks: reminders.pendingConfirmTasks.filter(t => t.id !== taskId)
+                        };
+                        setReminders(updatedReminders);
+                        
+                        // 如果没有待确认任务了，关闭弹窗
+                        if (updatedReminders.pendingConfirmTasks.length === 0 && 
+                            (!updatedReminders.acceptedTasks || updatedReminders.acceptedTasks.length === 0)) {
+                            setShowReminder(false);
+                        }
+                    }
+                }}
+            />
         </div>
     );
 }

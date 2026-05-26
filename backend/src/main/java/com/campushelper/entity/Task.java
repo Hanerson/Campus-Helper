@@ -22,6 +22,12 @@ public class Task {
     private String contactInfo;
     private String requirementDetail;
     private String images;          // JSON格式存储图片URL列表
+    private String accepterStuId;   // 接单人学号
+    private Integer completionStatus; // 完成状态: 0-未接单, 1-已接单, 2-待确认, 3-已完成
+    private Integer acceptanceStatus; // 接单记录状态(JOIN查询时映射)
+    
+    @JsonFormat(pattern = "yyyy-MM-dd HH:mm:ss", timezone = "Asia/Shanghai")
+    private LocalDateTime acceptedAt; // 接单时间(JOIN查询时映射)
     
     @JsonFormat(pattern = "yyyy-MM-dd HH:mm:ss", timezone = "Asia/Shanghai")
     private LocalDateTime startTime;

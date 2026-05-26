@@ -16,14 +16,14 @@ public interface TaskAccepterMapper {
      * @param limit 每页数量
      * @return 任务列表
      */
-    @Select("SELECT * FROM task WHERE end_time > NOW() ORDER BY created_at DESC LIMIT #{offset}, #{limit}")
+    @Select("SELECT * FROM task WHERE end_time > NOW() AND completion_status = 0 ORDER BY created_at DESC LIMIT #{offset}, #{limit}")
     List<Task> getAvailableTasks(@Param("offset") int offset, @Param("limit") int limit);
 
     /**
      * 统计所有未过期的任务总数
      * @return 任务总数
      */
-    @Select("SELECT COUNT(*) FROM task WHERE end_time > NOW()")
+    @Select("SELECT COUNT(*) FROM task WHERE end_time > NOW() AND completion_status = 0")
     int countAvailableTasks();
 
     /**
@@ -40,14 +40,14 @@ public interface TaskAccepterMapper {
      * @param limit 每页数量
      * @return 加急任务列表
      */
-    @Select("SELECT * FROM task WHERE is_urgent = 1 AND end_time > NOW() ORDER BY created_at DESC LIMIT #{offset}, #{limit}")
+    @Select("SELECT * FROM task WHERE is_urgent = 1 AND end_time > NOW() AND completion_status = 0 ORDER BY created_at DESC LIMIT #{offset}, #{limit}")
     List<Task> getUrgentTasks(@Param("offset") int offset, @Param("limit") int limit);
 
     /**
      * 统计加急任务总数
      * @return 加急任务总数
      */
-    @Select("SELECT COUNT(*) FROM task WHERE is_urgent = 1 AND end_time > NOW()")
+    @Select("SELECT COUNT(*) FROM task WHERE is_urgent = 1 AND end_time > NOW() AND completion_status = 0")
     int countUrgentTasks();
 
     /**
@@ -57,7 +57,7 @@ public interface TaskAccepterMapper {
      * @param limit 每页数量
      * @return 任务列表
      */
-    @Select("SELECT * FROM task WHERE category = #{category} AND end_time > NOW() ORDER BY created_at DESC LIMIT #{offset}, #{limit}")
+    @Select("SELECT * FROM task WHERE category = #{category} AND end_time > NOW() AND completion_status = 0 ORDER BY created_at DESC LIMIT #{offset}, #{limit}")
     List<Task> getTasksByCategory(@Param("category") String category, 
                                    @Param("offset") int offset, 
                                    @Param("limit") int limit);
@@ -67,7 +67,7 @@ public interface TaskAccepterMapper {
      * @param category 分类
      * @return 任务总数
      */
-    @Select("SELECT COUNT(*) FROM task WHERE category = #{category} AND end_time > NOW()")
+    @Select("SELECT COUNT(*) FROM task WHERE category = #{category} AND end_time > NOW() AND completion_status = 0")
     int countTasksByCategory(@Param("category") String category);
 
     /**
@@ -78,7 +78,7 @@ public interface TaskAccepterMapper {
      * @return 任务列表
      */
     @Select("SELECT * FROM task WHERE (title LIKE CONCAT('%', #{keyword}, '%') OR description LIKE CONCAT('%', #{keyword}, '%')) " +
-            "AND end_time > NOW() ORDER BY created_at DESC LIMIT #{offset}, #{limit}")
+            "AND end_time > NOW() AND completion_status = 0 ORDER BY created_at DESC LIMIT #{offset}, #{limit}")
     List<Task> searchTasks(@Param("keyword") String keyword, 
                            @Param("offset") int offset, 
                            @Param("limit") int limit);
@@ -89,6 +89,6 @@ public interface TaskAccepterMapper {
      * @return 任务总数
      */
     @Select("SELECT COUNT(*) FROM task WHERE (title LIKE CONCAT('%', #{keyword}, '%') OR description LIKE CONCAT('%', #{keyword}, '%')) " +
-            "AND end_time > NOW()")
+            "AND end_time > NOW() AND completion_status = 0")
     int countSearchResults(@Param("keyword") String keyword);
 }

@@ -57,9 +57,11 @@ export default function UserAuth() {
                     password: formData.password
                 });
                 
-                if (result.code === 200 && result.data?.token) {
-                    localStorage.setItem("nju_auth_token", result.data.token);
+                if (result.code === 200 && result.data?.loginInfo?.token) {
+                    localStorage.setItem("nju_auth_token", result.data.loginInfo.token);
                     localStorage.setItem("current_stuId", formData.stuID);
+                    
+                    // 直接跳转到dashboard，弹窗在dashboard中显示
                     navigate('/dashboard');
                 } else {
                     setError(result.msg || '登录失败');

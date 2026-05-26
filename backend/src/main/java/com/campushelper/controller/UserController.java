@@ -3,6 +3,7 @@ package com.campushelper.controller;
 import com.campushelper.DTO.UserLoginDTO;
 import com.campushelper.DTO.UserRegisterDTO;
 import com.campushelper.VO.UserLoginVO;
+import com.campushelper.common.UserContext;
 import com.campushelper.common.constants.JWTConstants;
 import com.campushelper.common.constants.UserRoleConstants;
 import com.campushelper.common.utils.JwtUtil;
@@ -10,6 +11,7 @@ import com.campushelper.common.utils.PasswordUtil;
 import com.campushelper.config.JwtProperties;
 import com.campushelper.entity.Result;
 import com.campushelper.entity.User;
+import com.campushelper.service.TaskCompletionService;
 import com.campushelper.service.UserProfileService;
 import com.campushelper.service.UserService;
 import jakarta.validation.Valid;
@@ -29,9 +31,10 @@ public class UserController {
     private final UserService userService;
     private final JwtProperties jwtProperties;
     private final UserProfileService userProfileService;
+    private final TaskCompletionService taskCompletionService;
 
     @PostMapping("/login")
-    public Result<UserLoginVO> login(@Valid @RequestBody UserLoginDTO userLoginDTO) {
+    public Result<Map<String, Object>> login(@Valid @RequestBody UserLoginDTO userLoginDTO) {
         log.info("用户登录：{}", userLoginDTO.getStuID());
 
         // 1. 登录校验
@@ -57,7 +60,17 @@ public class UserController {
                 .token(token)
                 .build();
 
-        return Result.success(userLoginVO);
+        // 4. 获取登录提醒信息
+        Map<String, Object> reminders = taskCompletionService.getLoginReminders(user.getStuID());
+        
+        // 5. 返回结果，包含提醒信息
+        Map<String, Object> responseData = new HashMap<>();
+        responseData.put("loginInfo", userLoginVO);
+        responseData.put("reminders", reminders);
+
+        UserContext.setCurrentId(user.getStuID());
+
+        return Result.success(responseData);
     }
 
     @PostMapping("/register")

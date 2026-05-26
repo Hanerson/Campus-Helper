@@ -18,6 +18,7 @@ export default function TaskDetail() {
     const { id } = useParams(); // 从路由参数获取任务ID
     const [task, setTask] = useState(null);
     const [loading, setLoading] = useState(true);
+    const [accepting, setAccepting] = useState(false); // 接单加载状态
 
     const [images, setImages] = useState(null);
 
@@ -52,6 +53,33 @@ export default function TaskDetail() {
 
         fetchTaskDetail();
     }, [id, navigate]);
+
+    // 处理接单
+    const handleAcceptTask = async () => {
+        if (!task) return;
+        
+        // 确认对话框
+        if (!window.confirm('确定要接受这个任务吗？请确保您能够完成。')) {
+            return;
+        }
+        
+        setAccepting(true);
+        try {
+            const result = await taskAPI.acceptTask(task.id);
+            if (result.code === 200 && result.data.success) {
+                alert('接单成功！请尽快联系发布人并开始任务。');
+                // 刷新任务详情，更新状态
+                fetchTaskDetail();
+            } else {
+                alert(result.msg || '接单失败');
+            }
+        } catch (err) {
+            console.error('接单失败', err);
+            alert('系统错误，请稍后重试');
+        } finally {
+            setAccepting(false);
+        }
+    };
 
     if (loading) {
         return (
@@ -185,7 +213,7 @@ export default function TaskDetail() {
                             {/* 价格与报酬框 */}
                             <div className="pb-6 border-b border-[#E8E5EC]">
                                 <div className="text-gray-400 text-xs">互助报酬/数额</div>
-                                <div className="text-4xl font-black text-[#5A2A83] mt-2">{task.price}￥</div>
+                                <div className="text-4xl font-black text-[#5A2A83] mt-2">{task.price}</div>
                             </div>
 
                             {/* 地点与时效参数 */}
@@ -229,11 +257,32 @@ export default function TaskDetail() {
                         {/* 接单核心响应动作 */}
                         <div className="pt-12">
                             <button
-                                onClick={() => alert("接单成功！请尽快完成互助并联系同学。")}
-                                className="w-full py-4 bg-[#5A2A83] text-white font-bold text-center tracking-widest hover:bg-[#4A256D] transition"
+                                onClick={handleAcceptTask}
+                                disabled={accepting || task.completionStatus === 1 || task.completionStatus === 2 || task.completionStatus === 3}
+                                className={`w-full py-4 font-bold text-center tracking-widest transition ${
+                                    accepting || task.completionStatus === 1 || task.completionStatus === 2 || task.completionStatus === 3
+                                        ? 'bg-gray-400 cursor-not-allowed'
+                                        : 'bg-[#5A2A83] hover:bg-[#4A256D]'
+                                } text-white`}
                             >
-                                立即接受互助任务
+                                {accepting ? (
+                                    <span className="flex items-center justify-center gap-2">
+                                        <Loader2 className="animate-spin" size={18} />
+                                        处理中...
+                                    </span>
+                                ) : task.completionStatus === 1 || task.completionStatus === 2 ? (
+                                    '已被接单'
+                                ) : task.completionStatus === 3 ? (
+                                    '已完成'
+                                ) : (
+                                    '立即接受互助任务'
+                                )}
                             </button>
+                            {(task.completionStatus === 1 || task.completionStatus === 2) && (
+                                <p className="text-xs text-center text-gray-500 mt-2">
+                                    该任务已被其他同学接受
+                                </p>
+                            )}
                         </div>
                     </div>
 

@@ -11,10 +11,11 @@ import {
     Trash2,
     Clock,
     Flame,
-    Loader2
+    Loader2,
+    CheckCircle
 } from "lucide-react";
 import { useNavigate } from "react-router-dom";
-import { profileAPI, taskPublisherAPI } from "../services/api"; // 引入发布方API
+import { profileAPI, taskPublisherAPI, taskCompletionAPI } from "../services/api"; // 引入发布方API
 
 export default function Profile() {
     const navigate = useNavigate();
@@ -41,12 +42,17 @@ export default function Profile() {
         ranking: "暂无"
     });
 
-    // --- “我发布的任务” 动态后端数据状态 ---
+    // --- "我发布的任务" 动态后端数据状态 ---
     const [myTasks, setMyTasks] = useState([]);
     const [tasksLoading, setTasksLoading] = useState(true);
     const [pageNum, setPageNum] = useState(1);
     const [pageSize] = useState(5); // 空间右侧紧凑，每页设置5条即可
     const [totalTasks, setTotalTasks] = useState(0);
+    
+    // --- "我接的任务" 相关状态 ---
+    const [pendingConfirmTasks, setPendingConfirmTasks] = useState([]); // 待确认的任务（作为发布人）
+    const [acceptedTasks, setAcceptedTasks] = useState([]); // 进行中的任务（作为接单人）
+    const [confirmingTasks, setConfirmingTasks] = useState(new Set()); // 正在确认的任务ID集合
 
     // 效应一：载入个人基本资料
     useEffect(() => {
@@ -89,6 +95,23 @@ export default function Profile() {
     useEffect(() => {
         fetchMyTasks();
     }, [pageNum]);
+
+    // 效应三：获取待处理任务（登录提醒）
+    useEffect(() => {
+        const fetchPendingTasks = async () => {
+            try {
+                const result = await taskCompletionAPI.getLoginReminders();
+                if (result.code === 200 && result.data) {
+                    setPendingConfirmTasks(result.data.pendingConfirmTasks || []);
+                    setAcceptedTasks(result.data.acceptedTasks || []);
+                }
+            } catch (err) {
+                console.error('获取待处理任务失败', err);
+            }
+        };
+        
+        fetchPendingTasks();
+    }, []);
 
     // 输入框修改
     const handleInputChange = (e) => {
@@ -167,6 +190,68 @@ export default function Profile() {
         if (!window.confirm('确定要退出登录吗？')) return;
         localStorage.clear();
         navigate('/login');
+    };
+
+    // 发布人确认任务完成
+    const handleConfirmTask = async (taskId) => {
+        if (confirmingTasks.has(taskId)) return;
+        
+        try {
+            setConfirmingTasks(prev => new Set([...prev, taskId]));
+            
+            const result = await taskCompletionAPI.confirmTaskCompletion(taskId);
+            
+            if (result.code === 200 && result.data.success) {
+                alert(`任务完成确认成功！接单人获得 ${result.data.scoreEarned} 积分`);
+                
+                // 从列表中移除该任务
+                setPendingConfirmTasks(prev => prev.filter(t => t.id !== taskId));
+                
+                // 刷新用户资料（积分可能变化）
+                const profileResult = await profileAPI.getProfile();
+                if (profileResult.code === 200 && profileResult.data) {
+                    setProfileData(prev => ({
+                        ...prev,
+                        score: profileResult.data.score,
+                        tasksCompleted: profileResult.data.tasksCompleted
+                    }));
+                }
+            } else {
+                alert(result.msg || '确认失败');
+            }
+        } catch (error) {
+            console.error('确认任务完成失败:', error);
+            alert('系统错误，请稍后重试');
+        } finally {
+            setConfirmingTasks(prev => {
+                const newSet = new Set(prev);
+                newSet.delete(taskId);
+                return newSet;
+            });
+        }
+    };
+
+    // 接单人标记任务为待确认
+    const handleMarkCompleted = async (taskId) => {
+        try {
+            const result = await taskCompletionAPI.markTaskAsPendingConfirm(taskId);
+            
+            if (result.code === 200 && result.data.success) {
+                alert('已标记为待确认，等待发布人确认');
+                
+                // 更新任务状态
+                setAcceptedTasks(prev => 
+                    prev.map(t => 
+                        t.id === taskId ? { ...t, acceptanceStatus: 1 } : t
+                    )
+                );
+            } else {
+                alert(result.msg || '操作失败');
+            }
+        } catch (error) {
+            console.error('标记任务失败:', error);
+            alert('系统错误，请稍后重试');
+        }
     };
 
     const totalPages = Math.ceil(totalTasks / pageSize);
@@ -304,6 +389,132 @@ export default function Profile() {
                                 </div>
                             </div>
                         </div>
+
+                        {/* 待确认完成的任务（作为发布人） */}
+                        {pendingConfirmTasks.length > 0 && (
+                            <div className="p-8 md:p-10 border-b border-[#E8E5EC] bg-green-50/30">
+                                <div className="flex items-center justify-between mb-6">
+                                    <h3 className="text-lg font-bold tracking-wide flex items-center gap-2">
+                                        <CheckCircle size={18} className="text-green-600" />
+                                        待确认完成的任务 ({pendingConfirmTasks.length})
+                                    </h3>
+                                </div>
+                                <p className="text-xs text-gray-600 mb-4">以下任务的接单人已标记完成，请确认后为他们结算积分</p>
+
+                                <div className="space-y-3">
+                                    {pendingConfirmTasks.map((task) => (
+                                        <div
+                                            key={task.id}
+                                            className="border border-green-200 bg-white rounded-lg p-4 hover:border-green-400 transition-colors"
+                                        >
+                                            <div className="flex items-start justify-between gap-4">
+                                                <div className="flex-1 space-y-2">
+                                                    <div className="flex items-center gap-2 flex-wrap">
+                                                        {task.isUrgent === 1 && (
+                                                            <span className="bg-red-50 text-red-600 px-1.5 py-0.5 text-[10px] font-bold flex items-center gap-0.5">
+                                                                <Flame size={10} /> 加急
+                                                            </span>
+                                                        )}
+                                                        <span className="bg-[#F3EDF8] text-[#5A2A83] px-1.5 py-0.5 text-[10px] font-bold">
+                                                            {task.category}
+                                                        </span>
+                                                        <span className="text-xs font-bold text-[#5A2A83] font-mono">{task.price}</span>
+                                                    </div>
+                                                    <h4
+                                                        onClick={() => navigate(`/taskhall/${task.id}`)}
+                                                        className="text-sm font-bold text-[#1F1F1F] hover:text-[#5A2A83] transition cursor-pointer"
+                                                    >
+                                                        {task.title}
+                                                    </h4>
+                                                    <div className="flex items-center gap-4 text-[11px] text-gray-500">
+                                                        <span>接单人: {task.accepterStuId}</span>
+                                                        <span className="flex items-center gap-1"><MapPin size={12} /> {task.location}</span>
+                                                    </div>
+                                                </div>
+
+                                                <button
+                                                    onClick={() => handleConfirmTask(task.id)}
+                                                    disabled={confirmingTasks.has(task.id)}
+                                                    className="px-4 py-2 bg-green-600 text-white text-sm font-bold rounded hover:bg-green-700 transition-colors disabled:opacity-50 disabled:cursor-not-allowed whitespace-nowrap"
+                                                >
+                                                    {confirmingTasks.has(task.id) ? '处理中...' : '确认完成'}
+                                                </button>
+                                            </div>
+                                        </div>
+                                    ))}
+                                </div>
+                            </div>
+                        )}
+
+                        {/* 进行中的任务（作为接单人） */}
+                        {acceptedTasks.length > 0 && (
+                            <div className="p-8 md:p-10 border-b border-[#E8E5EC] bg-blue-50/30">
+                                <div className="flex items-center justify-between mb-6">
+                                    <h3 className="text-lg font-bold tracking-wide flex items-center gap-2">
+                                        <Clock size={18} className="text-blue-600" />
+                                        我接受的任务 ({acceptedTasks.length})
+                                    </h3>
+                                </div>
+                                <p className="text-xs text-gray-600 mb-4">完成后请点击“标记完成”，等待发布人确认</p>
+
+                                <div className="space-y-3">
+                                    {acceptedTasks.map((task) => {
+                                        const isPendingConfirm = task.acceptanceStatus === 1;
+                                        
+                                        return (
+                                            <div
+                                                key={task.id}
+                                                className="border border-blue-200 bg-white rounded-lg p-4 hover:border-blue-400 transition-colors"
+                                            >
+                                                <div className="flex items-start justify-between gap-4">
+                                                    <div className="flex-1 space-y-2">
+                                                        <div className="flex items-center gap-2 flex-wrap">
+                                                            {task.isUrgent === 1 && (
+                                                                <span className="bg-red-50 text-red-600 px-1.5 py-0.5 text-[10px] font-bold flex items-center gap-0.5">
+                                                                    <Flame size={10} /> 加急
+                                                                </span>
+                                                            )}
+                                                            <span className="bg-[#F3EDF8] text-[#5A2A83] px-1.5 py-0.5 text-[10px] font-bold">
+                                                                {task.category}
+                                                            </span>
+                                                            <span className="text-xs font-bold text-[#5A2A83] font-mono">{task.price}</span>
+                                                            {isPendingConfirm ? (
+                                                                <span className="px-2 py-0.5 bg-yellow-100 text-yellow-700 text-xs font-bold rounded">
+                                                                    待确认
+                                                                </span>
+                                                            ) : (
+                                                                <span className="px-2 py-0.5 bg-blue-100 text-blue-700 text-xs font-bold rounded">
+                                                                    进行中
+                                                                </span>
+                                                            )}
+                                                        </div>
+                                                        <h4
+                                                            onClick={() => navigate(`/taskhall/${task.id}`)}
+                                                            className="text-sm font-bold text-[#1F1F1F] hover:text-[#5A2A83] transition cursor-pointer"
+                                                        >
+                                                            {task.title}
+                                                        </h4>
+                                                        <div className="flex items-center gap-4 text-[11px] text-gray-500">
+                                                            <span>发布人: {task.publisherStuId}</span>
+                                                            <span className="flex items-center gap-1"><MapPin size={12} /> {task.location}</span>
+                                                        </div>
+                                                    </div>
+
+                                                    {!isPendingConfirm && (
+                                                        <button
+                                                            onClick={() => handleMarkCompleted(task.id)}
+                                                            className="px-4 py-2 bg-blue-600 text-white text-sm font-bold rounded hover:bg-blue-700 transition-colors whitespace-nowrap"
+                                                        >
+                                                            标记完成
+                                                        </button>
+                                                    )}
+                                                </div>
+                                            </div>
+                                        );
+                                    })}
+                                </div>
+                            </div>
+                        )}
 
                         {/* 改造点：【我发布的任务】中心看板 */}
                         <div className="p-8 md:p-10 flex-1 bg-[#FCFCFB] flex flex-col justify-between">

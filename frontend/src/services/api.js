@@ -58,6 +58,11 @@ export const taskAPI = {
         return request.get(`/task/accepter/${id}`);
     },
     
+    // 接受任务（接单）
+    acceptTask: (taskId) => {
+        return request.post(`/task/accepter/accept-task/${taskId}`);
+    },
+    
     // 获取加急任务列表
     getUrgentTasks: (params = {}) => {
         const { pageNum = 1, pageSize = 10 } = params;
@@ -103,6 +108,26 @@ export const taskAPI = {
     // 删除任务
     deleteTask: (id) => {
         return request.delete(`/task/publisher/delete/${id}`);
+    }
+};
+
+/**
+ * 任务完成与结算相关API
+ */
+export const taskCompletionAPI = {
+    // 获取登录提醒信息
+    getLoginReminders: () => {
+        return request.get('/task/completion/login-reminders');
+    },
+    
+    // 发布人确认任务完成
+    confirmTaskCompletion: (taskId) => {
+        return request.post(`/task/completion/confirm/${taskId}`);
+    },
+    
+    // 接单人标记任务为待确认
+    markTaskAsPendingConfirm: (taskId) => {
+        return request.post(`/task/completion/mark-completed/${taskId}`);
     }
 };
 
