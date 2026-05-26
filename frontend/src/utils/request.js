@@ -35,7 +35,6 @@ request.interceptors.response.use(response => {
     if (error.response) {
         switch (error.response.status) {
             case 401:
-                alert('未授权，请重新登录');
                 localStorage.removeItem('nju_auth_token');
                 localStorage.removeItem('current_stuId');
                 window.location.href = '/login';

@@ -75,7 +75,6 @@ export default function TaskDetail() {
             }
         } catch (err) {
             console.error('接单失败', err);
-            alert('系统错误，请稍后重试');
         } finally {
             setAccepting(false);
         }

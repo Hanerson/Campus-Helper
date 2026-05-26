@@ -13,9 +13,9 @@ public interface TaskPublisherMapper {
      * 发布任务
      */
     @Insert("INSERT INTO task(title, description, location, price, is_urgent, publisher_stuID, " +
-            "category, contact_info, requirement_detail, images, start_time, end_time) " +
+            "category, contact_info, requirement_detail, images, start_time, end_time, completion_status) " +
             "VALUES(#{title}, #{description}, #{location}, #{price}, #{isUrgent}, #{publisherStuId}, " +
-            "#{category}, #{contactInfo}, #{requirementDetail}, #{images}, #{startTime}, #{endTime})")
+            "#{category}, #{contactInfo}, #{requirementDetail}, #{images}, #{startTime}, #{endTime}, 0)")
     @Options(useGeneratedKeys = true, keyProperty = "id")
     int insertTask(Task task);
 

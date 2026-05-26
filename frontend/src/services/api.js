@@ -162,14 +162,17 @@ export const taskPublisherAPI = {
 };
 
 /**
- * 排行榜相关API（后端未实现，占位）
+ * 排行榜相关API
  */
 export const leaderboardAPI = {
-    // 获取月度排行榜
-    getMonthlyLeaderboard: () => {
-        // TODO: 后端接口未实现
-        console.warn('排行榜接口尚未实现');
-        return Promise.resolve({ code: 200, data: [], msg: '接口占位' });
+    // 获取排行榜数据
+    getLeaderboard: (type = 'composite', limit = 50) => {
+        return request.get('/leaderboard/list', { params: { type, limit } });
+    },
+    
+    // 获取首页TOP3
+    getTop3: () => {
+        return request.get('/leaderboard/top3');
     }
 };
 

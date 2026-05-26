@@ -6,6 +6,7 @@ import TaskList from './pages/TaskList.jsx';
 import TaskDetail from './pages/TaskDetail.jsx';
 import Profile from './pages/Profile.jsx';
 import TaskPublisher from './pages/TaskPublisher.jsx';
+import MonthlyRank from './pages/MonthlyRank.jsx';
 import ProtectedRoute from './components/ProtectedRoute';
 
 // 路由配置
@@ -69,6 +70,15 @@ const RootRouter = () => {
                 element={
                     <ProtectedRoute>
                         <TaskPublisher />
+                    </ProtectedRoute>
+                }
+            />
+
+            <Route
+                path="/MonthlyRank"
+                element={
+                    <ProtectedRoute>
+                        <MonthlyRank />
                     </ProtectedRoute>
                 }
             />

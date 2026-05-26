@@ -15,8 +15,9 @@ import {
     Tag
 } from "lucide-react";
 import {useNavigate} from "react-router-dom";
-import { profileAPI, taskAPI, taskCompletionAPI } from "../services/api";
+import { profileAPI, taskAPI, taskCompletionAPI, leaderboardAPI } from "../services/api";
 import LoginReminderModal from '../components/LoginReminderModal';
+import {campusNewsData} from "../constants/campus_news.js";
 
 export default function Dashboard() {
     const [currentSlide, setCurrentSlide] = useState(0);
@@ -31,6 +32,9 @@ export default function Dashboard() {
     // 登录提醒相关状态
     const [showReminder, setShowReminder] = useState(false);
     const [reminders, setReminders] = useState(null);
+    
+    // 排行榜数据
+    const [top3Users, setTop3Users] = useState([]);
 
     // 获取用户信息
     useEffect(() => {
@@ -72,6 +76,22 @@ export default function Dashboard() {
         };
         
         checkLoginReminders();
+    }, []);
+    
+    // 获取首页TOP3排行榜
+    useEffect(() => {
+        const fetchTop3 = async () => {
+            try {
+                const result = await leaderboardAPI.getTop3();
+                if (result.code === 200 && result.data) {
+                    setTop3Users(result.data);
+                }
+            } catch (err) {
+                console.error('获取排行榜失败', err);
+            }
+        };
+        
+        fetchTop3();
     }, []);
 
     // 获取任务列表（最多10条）
@@ -136,30 +156,6 @@ export default function Dashboard() {
 
 
 
-    const leaderboard = [
-        {
-            name: "Student_Hao",
-            score: "1320",
-            completed: 32
-        },
-        {
-            name: "Lin_Aurora",
-            score: "1198",
-            completed: 29
-        },
-        {
-            name: "KiteRiver",
-            score: "1044",
-            completed: 24
-        }
-    ];
-
-    const campusNews = [
-        "校园开发者团队长期招募 React / Spring Boot 开发者",
-        "校园互助功能正式上线，支持实时消息提醒",
-        "五月校园活跃榜单已更新",
-        "失物招领专区即将开放"
-    ];
 
     return (
         <div className="min-h-screen bg-[#F7F7F5] text-[#1F1F1F] font-sans overflow-x-hidden">
@@ -514,46 +510,71 @@ export default function Dashboard() {
 
                             <div>
 
-                                {leaderboard.map((user, index) => (
-                                    <div
-                                        key={user.name}
-                                        className="
-                                            px-8
-                                            py-6
-                                            border-t
-                                            border-[#E8E5EC]
-                                            flex
-                                            items-center
-                                            justify-between
-                                        "
-                                    >
-                                        <div className="flex items-center gap-5">
-
-                                            <div className="text-4xl font-bold text-[#D8CCE5] w-10">
-                                                {index + 1}
-                                            </div>
-
-                                            <div>
-
-                                                <div className="font-semibold text-lg">
-                                                    {user.name}
-                                                </div>
-
-                                                <div className="text-[#666] mt-1">
-                                                    完成 {user.completed} 次互助
-                                                </div>
-                                            </div>
-                                        </div>
-
-                                        <div className="text-[#5A2A83] font-bold text-lg">
-                                            {user.score}
-                                        </div>
+                                {top3Users.length === 0 ? (
+                                    <div className="px-8 py-12 text-center text-gray-500">
+                                        <Trophy size={48} className="mx-auto mb-4 text-gray-300" />
+                                        <p>暂无排行榜数据</p>
                                     </div>
-                                ))}
+                                ) : (
+                                    top3Users.map((user, index) => (
+                                        <div
+                                            key={user.stuId || index}
+                                            className="
+                                                px-8
+                                                py-6
+                                                border-t
+                                                border-[#E8E5EC]
+                                                flex
+                                                items-center
+                                                justify-between
+                                            "
+                                        >
+                                            <div className="flex items-center gap-5">
+
+                                                <div className={`text-4xl font-bold w-10 ${
+                                                    index === 0 ? 'text-yellow-500' :
+                                                    index === 1 ? 'text-gray-400' :
+                                                    'text-orange-500'
+                                                }`}>
+                                                    {index + 1}
+                                                </div>
+
+                                                <div className="flex items-center gap-3">
+                                                    {/* 头像 */}
+                                                    <div className="w-12 h-12 rounded-full overflow-hidden border-2 border-[#E8E5EC] bg-white">
+                                                        <img
+                                                            src={user.avatarUrl || `https://api.dicebear.com/7.x/avataaars/svg?seed=${index}`}
+                                                            alt={user.nickname}
+                                                            className="w-full h-full object-cover"
+                                                        />
+                                                    </div>
+                                                    
+                                                    <div>
+                                                        <div className="font-semibold text-lg">
+                                                            {user.nickname}
+                                                        </div>
+
+                                                        <div className="text-[#666] mt-1">
+                                                            完成 {user.tasksCompleted} 次互助
+                                                        </div>
+                                                    </div>
+                                                </div>
+                                            </div>
+
+                                            <div className="text-right">
+                                                <div className="text-[#5A2A83] font-bold text-lg">
+                                                    {user.score}
+                                                </div>
+                                                <div className="text-xs text-[#888] mt-1">
+                                                    综合得分: {user.compositeScore}
+                                                </div>
+                                            </div>
+                                        </div>
+                                    ))
+                                )}
                             </div>
                         </section>
 
-                        {/* 平台动态 */}
                         <section className="p-8">
 
                             <div className="flex items-center gap-3 mb-8">
@@ -566,20 +587,18 @@ export default function Dashboard() {
 
                             <div className="space-y-4">
 
-                                {campusNews.map((news) => (
+                                {campusNewsData.slice().reverse().map((news) => (
                                     <div
-                                        key={news}
-                                        className="
-                                            p-5
-                                            bg-white
-                                            border
-                                            border-[#E8E5EC]
-                                            hover:border-[#CDB8E0]
-                                            transition
-                                        "
+                                        key={news.id}
+                                        className="p-5 bg-white border border-[#E8E5EC] hover:border-[#CDB8E0] transition"
                                     >
-                                        <div className="leading-relaxed text-[#333]">
-                                            {news}
+                                        {/* 新闻标题 */}
+                                        <div className="leading-relaxed text-[#333] font-medium">
+                                            {news.message}
+                                        </div>
+                                        {/* 发布时间 */}
+                                        <div className="mt-2 text-xs text-[#999]">
+                                            发布于：{news.date}
                                         </div>
                                     </div>
                                 ))}

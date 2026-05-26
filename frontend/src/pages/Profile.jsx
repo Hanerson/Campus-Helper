@@ -221,7 +221,6 @@ export default function Profile() {
             }
         } catch (error) {
             console.error('确认任务完成失败:', error);
-            alert('系统错误，请稍后重试');
         } finally {
             setConfirmingTasks(prev => {
                 const newSet = new Set(prev);
@@ -250,7 +249,6 @@ export default function Profile() {
             }
         } catch (error) {
             console.error('标记任务失败:', error);
-            alert('系统错误，请稍后重试');
         }
     };
 
