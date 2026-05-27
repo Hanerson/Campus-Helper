@@ -11,6 +11,7 @@ import {
 } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import { taskAPI } from "../services/api";
+import PageHeader from '../components/PageHeader';
 
 export default function TaskList() {
     const navigate = useNavigate();
@@ -74,6 +75,12 @@ export default function TaskList() {
     return (
         <div className="min-h-screen bg-[#F7F7F5] text-[#1F1F1F] font-sans pb-20 overflow-x-hidden">
 
+            {/* 顶部导航 */}
+            <PageHeader 
+                subtitle="任务大厅"
+                backTo="/dashboard"
+            />
+
             {/* --- SECTION 1: 沉浸式校园宣传大厅看板流 --- */}
             <section className="relative h-[32vh] min-h-[280px] bg-gray-900 overflow-hidden">
                 <img
@@ -88,13 +95,8 @@ export default function TaskList() {
 
                 {/* 操作导航区 */}
                 <div className="absolute top-0 left-0 w-full z-20 h-20 px-6 md:px-16 flex items-center justify-between">
-                    <button
-                        onClick={() => navigate("/dashboard")}
-                        className="flex items-center gap-2 px-4 py-2 bg-black/30 hover:bg-black/50 backdrop-blur-md text-white border border-white/10 font-bold text-xs tracking-wider transition"
-                    >
-                        <ArrowLeft size={14} />
-                        返回主页看板
-                    </button>
+                    {/* 占位元素，保持布局平衡 */}
+                    <div></div>
                 </div>
 
                 {/* 海报文案核心区 */}

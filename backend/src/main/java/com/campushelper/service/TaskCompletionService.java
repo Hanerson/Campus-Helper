@@ -115,6 +115,37 @@ public class TaskCompletionService {
     }
 
     /**
+     * 获取用户的待办列表（包含所有类型的待办）
+     * @param stuId 用户学号
+     * @return 包含四类待办：待确认/进行中/待评价(发布)/待评价(接受)
+     */
+    public Map<String, Object> getTodoList(String stuId) {
+        Map<String, Object> result = new HashMap<>();
+        
+        // 1. 待确认：作为发布人，有待确认完成的任务 (acceptance status = 1)
+        List<Task> pendingConfirmTasks = taskAcceptanceMapper.getTasksPendingConfirmation(stuId);
+        result.put("pendingConfirm", pendingConfirmTasks);
+        
+        // 2. 进行中：作为接单人，已接单但未完成的任务 (acceptance status = 0 or 1)
+        List<Task> inProgressTasks = taskAcceptanceMapper.getAcceptedTasksNotCompleted(stuId);
+        result.put("inProgress", inProgressTasks);
+        
+        // 3. 待评价(发布)：作为发布人，已完成但尚未评价的任务 (completion_status = 3)
+        List<Task> pendingRateAsPublisher = taskAcceptanceMapper.getTasksPendingRatingAsPublisher(stuId);
+        result.put("pendingRateAsPublisher", pendingRateAsPublisher);
+        
+        // 4. 待评价(接受)：作为接单人，已完成但尚未评价发布人的任务 (completion_status = 3 or 4)
+        List<Task> pendingRateAsAccepter = taskAcceptanceMapper.getTasksPendingRatingAsAccepter(stuId);
+        result.put("pendingRateAsAccepter", pendingRateAsAccepter);
+        
+        log.info("用户 {} 待办列表: 待确认 {} 个, 进行中 {} 个, 待评价(发布) {} 个, 待评价(接受) {} 个",
+                stuId, pendingConfirmTasks.size(), inProgressTasks.size(), 
+                pendingRateAsPublisher.size(), pendingRateAsAccepter.size());
+        
+        return result;
+    }
+
+    /**
      * 确认任务完成并触发结算
      * @param taskId 任务ID
      * @return 结算结果

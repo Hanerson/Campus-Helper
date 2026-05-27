@@ -16,6 +16,7 @@ import {
 } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import { profileAPI, taskPublisherAPI, taskCompletionAPI } from "../services/api"; // 引入发布方API
+import PageHeader from '../components/PageHeader';
 
 export default function Profile() {
     const navigate = useNavigate();
@@ -265,19 +266,20 @@ export default function Profile() {
     return (
         <div className="min-h-screen bg-[#F7F7F5] text-[#1F1F1F] font-sans overflow-x-hidden">
 
+            {/* 顶部导航 */}
+            <PageHeader 
+                subtitle="个人中心"
+                backTo="/dashboard"
+            />
+
             {/* --- SECTION 1: 顶部学校静态全景栏 --- */}
             <section className="relative h-[40vh] min-h-[380px] overflow-hidden bg-gray-900">
                 <img src={njuStaticBanner} alt="南京大学" className="absolute inset-0 w-full h-full object-cover opacity-90" />
                 <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/30 to-black/10" />
 
                 <div className="absolute top-0 left-0 w-full z-20 h-20 px-6 md:px-16 flex items-center justify-between">
-                    <button
-                        onClick={() => navigate("/dashboard")}
-                        className="flex items-center gap-2 px-4 py-2 bg-black/40 hover:bg-black/60 backdrop-blur-md text-white font-medium text-sm transition"
-                    >
-                        <ArrowLeft size={16} />
-                        返回主页看板
-                    </button>
+                    {/* 占位元素，保持布局平衡 */}
+                    <div></div>
                 </div>
 
                 <div className="relative z-10 h-full flex items-end px-6 md:px-16 pb-12">

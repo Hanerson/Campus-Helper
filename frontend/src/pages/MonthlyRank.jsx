@@ -2,6 +2,7 @@ import React, { useEffect, useState } from "react";
 import { Trophy, Medal, Award, ArrowLeft, TrendingUp, Star, Target, Compass, Loader2 } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import { leaderboardAPI } from "../services/api";
+import PageHeader from '../components/PageHeader';
 
 export default function MonthlyRank() {
     const navigate = useNavigate();
@@ -62,6 +63,12 @@ export default function MonthlyRank() {
     return (
         <div className="min-h-screen bg-[#F7F7F5] text-[#1F1F1F] font-sans pb-20 overflow-x-hidden">
 
+            {/* 顶部导航 */}
+            <PageHeader 
+                subtitle="月度排行榜"
+                backTo="/dashboard"
+            />
+
             {/* --- SECTION 1: 沉浸式荣誉看板海报流 --- */}
             <section className="relative h-[32vh] min-h-[280px] bg-gray-900 overflow-hidden">
                 <img
@@ -73,13 +80,8 @@ export default function MonthlyRank() {
                 <div className="absolute inset-0 opacity-10 bg-[linear-gradient(to_right,#fff_1px,transparent_1px),linear-gradient(to_bottom,#fff_1px,transparent_1px)] bg-[size:32px_32px]" />
 
                 <div className="absolute top-0 left-0 w-full z-20 h-20 px-6 md:px-16 flex items-center justify-between">
-                    <button
-                        onClick={() => navigate('/dashboard')}
-                        className="flex items-center gap-2 px-4 py-2 bg-black/30 hover:bg-black/50 backdrop-blur-md text-white border border-white/10 font-bold text-xs tracking-wider transition"
-                    >
-                        <ArrowLeft size={14} />
-                        返回主页看板
-                    </button>
+                    {/* 占位元素，保持布局平衡 */}
+                    <div></div>
                 </div>
 
                 <div className="relative z-10 h-full flex items-end px-6 md:px-16 pb-12">
@@ -226,8 +228,6 @@ export default function MonthlyRank() {
                         </h3>
                         <div className="text-xs text-gray-500 leading-relaxed space-y-2">
                             <p><strong>综合得分计算公式：</strong> 综合得分 = (当前积分 / 10 &times; 0.3) + 本月累计成功接单数</p>
-                            <p><strong>积分排行：</strong> 提取全校数据库实名账户在互助事务流中累积奖励的积分静态字段进行倒序排列。</p>
-                            <p><strong>接单排行：</strong> 依据 `task_acceptance` 状态为 `2`(已完成) 关联的物理记录行数进行流式归集聚合。</p>
                             <p><strong>综合排行：</strong> 依托加权算法平衡分值，用于精准反映和激励本月在校园统一互助生态中做出实质性贡献的同学。</p>
                         </div>
                     </div>

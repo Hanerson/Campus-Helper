@@ -8,6 +8,7 @@ import Profile from './pages/Profile.jsx';
 import TaskPublisher from './pages/TaskPublisher.jsx';
 import MonthlyRank from './pages/MonthlyRank.jsx';
 import ProtectedRoute from './components/ProtectedRoute';
+import TodoList from './components/TodoList';
 
 // 路由配置
 const RootRouter = () => {
@@ -95,6 +96,8 @@ export default function App() {
         <BrowserRouter>
             <div className="min-h-screen bg-white">
                 <RootRouter />
+                {/* 全局待办组件 - 固定在右下角 */}
+                <TodoList />
             </div>
         </BrowserRouter>
     );

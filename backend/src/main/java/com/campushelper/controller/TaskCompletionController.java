@@ -68,4 +68,17 @@ public class TaskCompletionController {
             return Result.error((String) result.get("message"));
         }
     }
+
+    /**
+     * 获取用户的待办列表
+     * @return 包含四类待办的列表
+     */
+    @GetMapping("/todo-list")
+    public Result<Map<String, Object>> getTodoList() {
+        String stuId = UserContext.getCurrentId();
+        log.info("获取用户 {} 的待办列表", stuId);
+        
+        Map<String, Object> todoList = taskCompletionService.getTodoList(stuId);
+        return Result.success(todoList);
+    }
 }

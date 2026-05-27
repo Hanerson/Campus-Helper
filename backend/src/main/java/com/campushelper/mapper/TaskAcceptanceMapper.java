@@ -100,4 +100,43 @@ public interface TaskAcceptanceMapper {
      */
     @Select("SELECT * FROM task_acceptance WHERE task_id = #{taskId} AND status IN (0, 1)")
     TaskAcceptance getActiveAcceptanceByTaskId(@Param("taskId") Long taskId);
+
+    /**
+     * 更新接单状态为已评价
+     * @param taskId 任务ID
+     * @param accepterStuId 接单人学号
+     * @return 影响行数
+     */
+    @Update("UPDATE task_acceptance SET status = 3 WHERE task_id = #{taskId} AND accepter_stu_id = #{accepterStuId}")
+    int updateAcceptanceStatusToRated(@Param("taskId") Long taskId, @Param("accepterStuId") String accepterStuId);
+
+    /**
+     * 查询作为发布人，已完成但尚未评价接单人自己的任务
+     * 逻辑：任务完成状态 >= 3 且 发布人还未评价接单人
+     * @param publisherStuId 发布人学号
+     * @return 待评价的任务列表
+     */
+    @Select("SELECT t.*, ta.accepter_stu_id as accepterStuId, ta.status as acceptanceStatus, ta.accepted_at as acceptedAt " +
+            "FROM task t " +
+            "INNER JOIN task_acceptance ta ON t.id = ta.task_id " +
+            "WHERE t.publisher_stuID = #{publisherStuId} " +
+            "AND t.completion_status >= 3 " +
+            "AND NOT EXISTS (SELECT 1 FROM task_rating tr WHERE tr.task_id = t.id AND tr.rater_role = 'publisher') " +
+            "ORDER BY ta.completed_at DESC")
+    List<Task> getTasksPendingRatingAsPublisher(@Param("publisherStuId") String publisherStuId);
+
+    /**
+     * 查询作为接单人，已完成但尚未评价发布人的任务
+     * 逻辑：任务完成状态 >= 3 且 接单人还未评价发布人
+     * @param accepterStuId 接单人学号
+     * @return 待评价的任务列表
+     */
+    @Select("SELECT t.*, ta.status as acceptanceStatus, ta.accepted_at as acceptedAt " +
+            "FROM task t " +
+            "INNER JOIN task_acceptance ta ON t.id = ta.task_id " +
+            "WHERE ta.accepter_stu_id = #{accepterStuId} " +
+            "AND t.completion_status >= 3 " +
+            "AND NOT EXISTS (SELECT 1 FROM task_rating tr WHERE tr.task_id = t.id AND tr.rater_role = 'accepter') " +
+            "ORDER BY ta.completed_at DESC")
+    List<Task> getTasksPendingRatingAsAccepter(@Param("accepterStuId") String accepterStuId);
 }

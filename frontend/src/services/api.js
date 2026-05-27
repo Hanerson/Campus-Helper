@@ -128,6 +128,51 @@ export const taskCompletionAPI = {
     // 接单人标记任务为待确认
     markTaskAsPendingConfirm: (taskId) => {
         return request.post(`/task/completion/mark-completed/${taskId}`);
+    },
+    
+    // 获取待办列表
+    getTodoList: () => {
+        return request.get('/task/completion/todo-list');
+    }
+};
+
+/**
+ * 任务评价相关API
+ */
+export const taskRatingAPI = {
+    // 发布人评价接单人
+    rateAccepter: (taskId, data) => {
+        return request.post(`/task/rating/rate-accepter/${taskId}`, data);
+    },
+    
+    // 接单人评价发布人
+    ratePublisher: (taskId, data) => {
+        return request.post(`/task/rating/rate-publisher/${taskId}`, data);
+    }
+};
+
+/**
+ * 通知相关API
+ */
+export const notificationAPI = {
+    // 获取未读通知数量
+    getUnreadCount: () => {
+        return request.get('/api/notifications/unread-count');
+    },
+    
+    // 获取通知列表
+    getNotifications: () => {
+        return request.get('/api/notifications');
+    },
+    
+    // 标记通知为已读
+    markAsRead: (id) => {
+        return request.put(`/api/notifications/${id}/read`);
+    },
+    
+    // 标记所有通知为已读
+    markAllAsRead: () => {
+        return request.put('/api/notifications/read-all');
     }
 };
 

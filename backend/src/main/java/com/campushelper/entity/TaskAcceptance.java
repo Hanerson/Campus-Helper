@@ -17,7 +17,7 @@ public class TaskAcceptance {
     private Long id;
     private Long taskId;
     private String accepterStuId;     // 接单人学号
-    private Integer status;           // 状态: 0-已接单, 1-待发布人确认完成, 2-已完成, 3-已取消
+    private Integer status;           // 状态: 0-已接单, 1-待发布人确认完成, 2-已完成, 3-已评价, 4-已取消
     
     @JsonFormat(pattern = "yyyy-MM-dd HH:mm:ss", timezone = "Asia/Shanghai")
     private LocalDateTime acceptedAt; // 接单时间

@@ -15,69 +15,20 @@ import {
     Tag
 } from "lucide-react";
 import {useNavigate} from "react-router-dom";
-import { profileAPI, taskAPI, taskCompletionAPI, leaderboardAPI } from "../services/api";
-import LoginReminderModal from '../components/LoginReminderModal';
+import { profileAPI, taskAPI, leaderboardAPI } from "../services/api";
 import {campusNewsData} from "../constants/campus_news.js";
+import PageHeader from '../components/PageHeader';
 
 export default function Dashboard() {
     const [currentSlide, setCurrentSlide] = useState(0);
     const [tasks, setTasks] = useState([]);
     const [loading, setLoading] = useState(true);
-    const [userInfo, setUserInfo] = useState({
-        nickname: '',
-        avatarUrl: '',
-        email: ''
-    });
-    
-    // 登录提醒相关状态
-    const [showReminder, setShowReminder] = useState(false);
-    const [reminders, setReminders] = useState(null);
     
     // 排行榜数据
     const [top3Users, setTop3Users] = useState([]);
 
-    // 获取用户信息
-    useEffect(() => {
-        const fetchUserInfo = async () => {
-            try {
-                const result = await profileAPI.getProfile();
-                if (result.code === 200 && result.data) {
-                    setUserInfo({
-                        nickname: result.data.nickname || '用户',
-                        avatarUrl: result.data.avatarUrl || '',
-                        email: localStorage.getItem('current_stuId') + '@nju.edu.cn'
-                    });
-                }
-            } catch (err) {
-                console.error('获取用户信息失败', err);
-            }
-        };
 
-        fetchUserInfo();
-    }, []);
-    
-    // 检查登录提醒
-    useEffect(() => {
-        const checkLoginReminders = async () => {
-            try {
-                const result = await taskCompletionAPI.getLoginReminders();
-                if (result.code === 200 && result.data) {
-                    const { pendingConfirmTasks = [], acceptedTasks = [] } = result.data;
-                    
-                    // 只有当有待处理任务时才显示弹窗
-                    if (pendingConfirmTasks.length > 0 || acceptedTasks.length > 0) {
-                        setReminders(result.data);
-                        setShowReminder(true);
-                    }
-                }
-            } catch (err) {
-                console.error('获取登录提醒失败', err);
-            }
-        };
-        
-        checkLoginReminders();
-    }, []);
-    
+
     // 获取首页TOP3排行榜
     useEffect(() => {
         const fetchTop3 = async () => {
@@ -136,12 +87,6 @@ export default function Dashboard() {
             href: "TaskHall"
         },
         {
-            title: "社区论坛",
-            desc: "与同学即时沟通",
-            icon: MessageCircle,
-            href: "Formula"
-        },
-        {
             title: "月度排行",
             desc: "查看本月活跃贡献榜",
             icon: Trophy,
@@ -159,55 +104,10 @@ export default function Dashboard() {
         <div className="min-h-screen bg-[#F7F7F5] text-[#1F1F1F] font-sans overflow-x-hidden">
 
             {/* 顶部导航 */}
-            <div className="absolute top-0 left-0 w-full z-50">
-                <div className="h-20 px-6 md:px-16 flex items-center justify-between">
-
-                    {/* Logo */}
-                    <div className="flex items-center gap-4">
-                        {/* 这里替换成你的 favicon.svg，路径 /favicon.svg */}
-                        <img
-                            src="/favicon.svg"
-                            alt="CampusHelper Logo"
-                            className="w-11 h-11 object-contain"
-                        />
-
-                        <div>
-                            <div className="text-white font-bold text-lg">
-                                CampusHelper
-                            </div>
-
-                            <div className="text-white/70 text-sm">
-                                南京大学校园互助平台
-                            </div>
-                        </div>
-                    </div>
-
-                    {/* 个人资料展示 */}
-                    <button
-                        onClick={() => navigate('/profile')}
-                        className="flex items-center gap-3 bg-white/10 backdrop-blur-xl border border-white/20 px-4 py-2 hover:bg-white/20 transition cursor-pointer"
-                    >
-                        {/* 头像 */}
-                        <div className="w-10 h-10 rounded-full overflow-hidden border-2 border-white/50">
-                            <img
-                                src={userInfo.avatarUrl || `https://api.dicebear.com/7.x/avataaars/svg?seed=${localStorage.getItem('current_stuId')}`}
-                                alt="头像"
-                                className="w-full h-full object-cover"
-                            />
-                        </div>
-
-                        {/* 昵称和邮箱 */}
-                        <div className="text-left">
-                            <div className="text-white font-semibold text-sm">
-                                {userInfo.nickname || '加载中...'}
-                            </div>
-                            <div className="text-white/60 text-xs">
-                                {userInfo.email || ''}
-                            </div>
-                        </div>
-                    </button>
-                </div>
-            </div>
+            <PageHeader 
+                showBack={false}
+                subtitle="南京大学校园互助平台"
+            />
 
             {/* HERO */}
             <section className="relative h-[42vh] min-h-[500px] overflow-hidden">
@@ -257,7 +157,7 @@ export default function Dashboard() {
 
                 <div className="-mt-16 backdrop-blur-2xl bg-white/75 border border-white/40 shadow-[0_10px_40px_rgba(0,0,0,0.08)] overflow-hidden">
 
-                    <div className="grid grid-cols-2 md:grid-cols-4">
+                    <div className="grid grid-cols-2 md:grid-cols-3">
 
                         {quickEntries.map((item, index) => {
                             const Icon = item.icon;
@@ -652,29 +552,6 @@ export default function Dashboard() {
                     </div>
                 </footer>
             </main>
-            
-            {/* 登录提醒弹窗 */}
-            <LoginReminderModal
-                visible={showReminder}
-                reminders={reminders}
-                onClose={() => setShowReminder(false)}
-                onConfirm={(taskId) => {
-                    // 从列表中移除已确认的任务
-                    if (reminders && reminders.pendingConfirmTasks) {
-                        const updatedReminders = {
-                            ...reminders,
-                            pendingConfirmTasks: reminders.pendingConfirmTasks.filter(t => t.id !== taskId)
-                        };
-                        setReminders(updatedReminders);
-                        
-                        // 如果没有待确认任务了，关闭弹窗
-                        if (updatedReminders.pendingConfirmTasks.length === 0 && 
-                            (!updatedReminders.acceptedTasks || updatedReminders.acceptedTasks.length === 0)) {
-                            setShowReminder(false);
-                        }
-                    }
-                }}
-            />
         </div>
     );
 }

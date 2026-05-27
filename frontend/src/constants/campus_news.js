@@ -44,5 +44,10 @@ export const campusNewsData = [
         id: 9,
         message: "feat(leaderboard): 实现排行榜功能和相关API接口",
         date: "2026-05-26"
+    },
+    {
+        id: 10,
+        message: "P1,P0 基本完成",
+        date: "2026-05-27"
     }
 ];
