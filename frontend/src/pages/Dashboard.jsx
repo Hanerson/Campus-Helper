@@ -113,8 +113,9 @@ export default function Dashboard() {
     }, []);
 
     const banners = [
-        "https://images.unsplash.com/photo-1562774053-701939374585?q=80&w=2000",
-        "https://images.unsplash.com/photo-1541339907198-e08756dedf3f?q=80&w=2000"
+        "https://campus-helper-oss.oss-cn-shanghai.aliyuncs.com/banner/ban1.png",
+        "https://campus-helper-oss.oss-cn-shanghai.aliyuncs.com/banner/ban2.jpg",
+        "https://campus-helper-oss.oss-cn-shanghai.aliyuncs.com/banner/ban3.png"
     ];
 
     useEffect(() => {
@@ -153,9 +154,6 @@ export default function Dashboard() {
             href: "profile"
         }
     ];
-
-
-
 
     return (
         <div className="min-h-screen bg-[#F7F7F5] text-[#1F1F1F] font-sans overflow-x-hidden">
@@ -323,51 +321,6 @@ export default function Dashboard() {
             {/* 主内容 */}
             <main className="px-6 md:px-16 pt-20 pb-16">
 
-                {/* 平台状态 */}
-                <section className="grid grid-cols-2 md:grid-cols-4 border border-[#E8E5EC] bg-white">
-
-                    {[
-                        {
-                            label: "在线用户",
-                            value: "214"
-                        },
-                        {
-                            label: "今日任务",
-                            value: "68"
-                        },
-                        {
-                            label: "消息总数",
-                            value: "3,421"
-                        },
-                        {
-                            label: "本月活跃度",
-                            value: "98%"
-                        }
-                    ].map((item, index) => (
-                        <div
-                            key={item.label}
-                            className={`
-                                p-8
-                                border-[#E8E5EC]
-                                ${
-                                index !== 3
-                                    ? "border-r"
-                                    : ""
-                            }
-                            `}
-                        >
-                            <div className="text-3xl font-bold text-[#5A2A83]">
-                                {item.value}
-                            </div>
-
-                            <div className="mt-2 text-[#666]">
-                                {item.label}
-                            </div>
-                        </div>
-                    ))}
-                </section>
-
-                {/* 主体区域 */}
                 <section className="grid grid-cols-12 border border-t-0 border-[#E8E5EC] bg-white">
 
                     {/* 左侧任务流 */}

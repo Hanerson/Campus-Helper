@@ -1,0 +1,103 @@
+package com.campushelper.mapper;
+
+import com.campushelper.entity.Task;
+import com.campushelper.entity.TaskAcceptance;
+import org.apache.ibatis.annotations.*;
+
+import java.util.List;
+
+/**
+ * 任务接单Mapper接口
+ */
+@Mapper
+public interface TaskAcceptanceMapper {
+
+    /**
+     * 查询用户作为发布人，有待确认完成的任务（包含任务详情和接单人信息）
+     * @param publisherStuId 发布人学号
+     * @return 待确认的任务列表
+     */
+    @Select("SELECT t.*, ta.accepter_stu_id as accepterStuId, ta.status as acceptanceStatus, ta.accepted_at as acceptedAt " +
+            "FROM task t " +
+            "INNER JOIN task_acceptance ta ON t.id = ta.task_id " +
+            "WHERE t.publisher_stuID = #{publisherStuId} " +
+            "AND ta.status = 1 " +
+            "ORDER BY ta.accepted_at DESC")
+    List<Task> getTasksPendingConfirmation(@Param("publisherStuId") String publisherStuId);
+
+    /**
+     * 查询用户作为接单人，已接单但未完成的任务
+     * @param accepterStuId 接单人学号
+     * @return 已接单未完成的任务列表
+     */
+    @Select("SELECT t.*, ta.status as acceptanceStatus, ta.accepted_at as acceptedAt " +
+            "FROM task t " +
+            "INNER JOIN task_acceptance ta ON t.id = ta.task_id " +
+            "WHERE ta.accepter_stu_id = #{accepterStuId} " +
+            "AND ta.status IN (0, 1) " +
+            "ORDER BY ta.accepted_at DESC")
+    List<Task> getAcceptedTasksNotCompleted(@Param("accepterStuId") String accepterStuId);
+
+    /**
+     * 插入接单记录
+     * @param acceptance 接单记录
+     * @return 影响行数
+     */
+    @Insert("INSERT INTO task_acceptance (task_id, accepter_stu_id, status, accepted_at) " +
+            "VALUES (#{taskId}, #{accepterStuId}, #{status}, #{acceptedAt})")
+    @Options(useGeneratedKeys = true, keyProperty = "id")
+    int insert(TaskAcceptance acceptance);
+
+    /**
+     * 更新接单状态为待确认完成
+     * @param taskId 任务ID
+     * @param accepterStuId 接单人学号
+     * @return 影响行数
+     */
+    @Update("UPDATE task_acceptance SET status = 1 WHERE task_id = #{taskId} AND accepter_stu_id = #{accepterStuId}")
+    int updateStatusToPendingConfirm(@Param("taskId") Long taskId, @Param("accepterStuId") String accepterStuId);
+
+    /**
+     * 更新接单状态为已完成
+     * @param taskId 任务ID
+     * @param accepterStuId 接单人学号
+     * @return 影响行数
+     */
+    @Update("UPDATE task_acceptance SET status = 2, completed_at = NOW() WHERE task_id = #{taskId} AND accepter_stu_id = #{accepterStuId}")
+    int updateStatusToCompleted(@Param("taskId") Long taskId, @Param("accepterStuId") String accepterStuId);
+
+    /**
+     * 更新任务的完成状态
+     * @param taskId 任务ID
+     * @param completionStatus 完成状态
+     * @return 影响行数
+     */
+    @Update("UPDATE task SET completion_status = #{completionStatus} WHERE id = #{taskId}")
+    int updateTaskCompletionStatus(@Param("taskId") Long taskId, @Param("completionStatus") Integer completionStatus);
+
+    /**
+     * 更新任务的接单人信息
+     * @param taskId 任务ID
+     * @param accepterStuId 接单人学号
+     * @return 影响行数
+     */
+    @Update("UPDATE task SET accepter_stuID = #{accepterStuId} WHERE id = #{taskId}")
+    int updateTaskAccepter(@Param("taskId") Long taskId, @Param("accepterStuId") String accepterStuId);
+
+    /**
+     * 根据任务ID和接单人查询接单记录
+     * @param taskId 任务ID
+     * @param accepterStuId 接单人学号
+     * @return 接单记录
+     */
+    @Select("SELECT * FROM task_acceptance WHERE task_id = #{taskId} AND accepter_stu_id = #{accepterStuId}")
+    TaskAcceptance getByTaskIdAndAccepter(@Param("taskId") Long taskId, @Param("accepterStuId") String accepterStuId);
+
+    /**
+     * 查询任务的接单记录
+     * @param taskId 任务ID
+     * @return 接单记录
+     */
+    @Select("SELECT * FROM task_acceptance WHERE task_id = #{taskId} AND status IN (0, 1)")
+    TaskAcceptance getActiveAcceptanceByTaskId(@Param("taskId") Long taskId);
+}
