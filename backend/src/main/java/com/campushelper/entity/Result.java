@@ -10,7 +10,6 @@ public class Result<T> {
 
     // 响应码：200成功，400客户端错误，401未授权，500服务器错误
     private int code;
-    // 提示信息
     private String msg;
     // 返回的数据
     private T data;

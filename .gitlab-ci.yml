@@ -10,13 +10,3 @@ backend:
   rules:
     - changes:
         - backend/**/*
-
-# 触发前端 pipeline
-frontend:
-  stage: trigger
-  trigger:
-    include:
-      - local: .gitlab/frontend.yml
-  rules:
-    - changes:
-        - frontend/**/*

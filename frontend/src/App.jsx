@@ -90,7 +90,6 @@ export default function App() {
         <BrowserRouter>
             <div className="min-h-screen bg-white">
                 <RootRouter />
-                {/* 全局待办组件 - 固定在右下角 */}
                 <TodoList />
             </div>
         </BrowserRouter>
