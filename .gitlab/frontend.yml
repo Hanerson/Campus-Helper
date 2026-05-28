@@ -6,6 +6,5 @@ frontend-build:
   image: node:20
   script:
     - cd frontend
-    - rm -rf node_modules package-lock.json  # 两个都删！
-    - npm install                           # 重新生成锁文件 + 完整安装
-    - npm run build
+    - npm install
+    - npm run dev
