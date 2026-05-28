@@ -80,7 +80,6 @@ const RootRouter = () => {
                 }
             />
 
-            {/* 404 页面处理 */}
             <Route path="*" element={<div className="flex items-center justify-center h-screen">404 - 页面不存在</div>} />
         </Routes>
     );
