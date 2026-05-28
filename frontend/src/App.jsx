@@ -17,10 +17,8 @@ const RootRouter = () => {
             {/* 公共路由：登录与注册 */}
             <Route path="/login" element={<UserAuth />} />
 
-            {/* 自动重定向：访问根路径时，跳转到登录页 */}
             <Route path="/" element={<Navigate to="/login" replace />} />
 
-            {/* 受保护路由：必须登录后访问 */}
             <Route
                 path="/dashboard"
                 element={
