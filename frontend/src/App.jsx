@@ -14,9 +14,7 @@ import TodoList from './components/TodoList';
 const RootRouter = () => {
     return (
         <Routes>
-            {/* 公共路由：登录与注册 */}
             <Route path="/login" element={<UserAuth />} />
-
             <Route path="/" element={<Navigate to="/login" replace />} />
 
             <Route

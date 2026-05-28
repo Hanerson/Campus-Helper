@@ -6,6 +6,6 @@ frontend-build:
   image: node:20
   script:
     - cd frontend
-    - rm -rf node_modules package-lock.json  # 关键修复：删除坏缓存
-    - npm ci                                # 用 CI 专用安装命令，比 npm install 稳定
+    - rm -rf node_modules  # 只删依赖，不删锁文件
+    - npm install          # 重新完整安装
     - npm run build
