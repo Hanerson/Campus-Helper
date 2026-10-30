@@ -30,13 +30,12 @@ spring:
       timeout: 1500ms
   cache:
     type: redis
-
-flyway:
-  enabled: true
-  locations: classpath:db/migration
-  baseline-on-migrate: true
-  baseline-version: 6
-  validate-on-migrate: false
+  flyway:
+    enabled: true
+    locations: classpath:db/migration
+    baseline-on-migrate: true
+    baseline-version: 6
+    validate-on-migrate: false
 
 campushelper:
   jwt:
