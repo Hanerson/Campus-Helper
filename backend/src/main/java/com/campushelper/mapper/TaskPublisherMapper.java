@@ -40,7 +40,7 @@ public interface TaskPublisherMapper {
     int countTasksByPublisher(@Param("publisherStuId") String publisherStuId);
 
     /**
-     * 更新任务（只能更新自己的任务）
+     * 更新任务（只能更新自己的、仍处于待接单状态的任务）
      */
     @Update("UPDATE task SET " +
             "title=#{title}, " +
@@ -54,7 +54,7 @@ public interface TaskPublisherMapper {
             "images=#{images}, " +
             "start_time=#{startTime}, " +
             "end_time=#{endTime} " +
-            "WHERE id=#{id} AND publisher_stuID=#{publisherStuId}")
+            "WHERE id=#{id} AND publisher_stuID=#{publisherStuId} AND completion_status = 0")
     int updateTask(Task task);
 
     /**

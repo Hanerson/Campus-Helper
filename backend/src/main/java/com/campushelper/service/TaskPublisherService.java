@@ -1,6 +1,7 @@
 package com.campushelper.service;
 
 import com.campushelper.domain.task.exception.PermissionDeniedException;
+import com.campushelper.domain.task.exception.TaskConflictException;
 import com.campushelper.domain.task.exception.TaskNotFoundException;
 import com.campushelper.entity.Task;
 import com.campushelper.entity.TaskCategory;
@@ -45,6 +46,10 @@ public class TaskPublisherService {
         }
         // 只允许认领自己上传的图片地址
         imageOwnershipValidator.validate(task.getImages(), task.getPublisherStuId());
+        // 任务大厅按 end_time 过滤，缺少截止时间的任务永远不会展示
+        if (task.getEndTime() == null) {
+            throw new IllegalArgumentException("请选择截止时间");
+        }
         taskPublisherMapper.insertTask(task);
         log.info("任务发布成功，任务ID: {}", task.getId());
         evictTaskCachesAfterCommit();
@@ -96,6 +101,11 @@ public class TaskPublisherService {
             throw new PermissionDeniedException("只能操作自己发布的任务");
         }
 
+        // 只有待接单状态的任务允许修改，避免改动已接单任务的历史与奖励规则
+        if (!Integer.valueOf(0).equals(oldTask.getCompletionStatus())) {
+            throw new TaskConflictException("任务已被接单，无法修改");
+        }
+
         if (!TaskCategory.isValid(task.getCategory())) {
             throw new IllegalArgumentException("请选择有效的任务分类");
         }
@@ -103,15 +113,20 @@ public class TaskPublisherService {
         // 只允许认领自己上传的图片地址
         imageOwnershipValidator.validate(task.getImages(), publisherStuId);
 
+        // 任务大厅按 end_time 过滤，缺少截止时间的任务永远不会展示
+        if (task.getEndTime() == null) {
+            throw new IllegalArgumentException("请选择截止时间");
+        }
+
         // 处理图片变更：删除被移除的旧图片
         handleImageChanges(oldTask.getImages(), task.getImages(), publisherStuId);
-        
+
         // 确保只能更新自己的任务
         task.setPublisherStuId(publisherStuId);
         int rows = taskPublisherMapper.updateTask(task);
-        
+
         if (rows == 0) {
-            throw new RuntimeException("任务更新失败");
+            throw new TaskConflictException("任务状态已变化，请刷新后重试");
         }
         
         log.info("任务更新成功，任务ID: {}", task.getId());

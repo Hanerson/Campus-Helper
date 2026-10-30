@@ -282,6 +282,7 @@ function PublisherForm({ id, initialTask, isEditMode }) {
             next.price = '报酬金额需为不小于 0 的数字';
         }
         if (!form.contactInfo.trim()) next.contactInfo = '请填写联系方式，方便接单同学与你联系';
+        if (!form.endTime) next.endTime = '请选择截止时间';
         if (form.startTime && form.endTime && form.endTime <= form.startTime) {
             next.endTime = '截止时间必须晚于开始时间';
         }
