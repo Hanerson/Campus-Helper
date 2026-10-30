@@ -1,10 +1,10 @@
 package com.campushelper.controller;
 
 import com.campushelper.common.UserContext;
-import com.campushelper.common.utils.AliyunOssUtil;
 import com.campushelper.entity.Result;
 import com.campushelper.entity.Task;
 import com.campushelper.service.TaskPublisherService;
+import com.campushelper.storage.FileStorageService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.web.bind.annotation.*;
@@ -22,7 +22,7 @@ import java.util.Map;
 public class TaskPublisherController {
 
     private final TaskPublisherService taskPublisherService;
-    private final AliyunOssUtil aliyunOssUtil;
+    private final FileStorageService fileStorageService;
 
     /**
      * 发布任务
@@ -139,8 +139,8 @@ public class TaskPublisherController {
             }
 
             try {
-                // 上传到阿里云OSS
-                String imageUrl = aliyunOssUtil.upload(file);
+                // 上传到文件存储
+                String imageUrl = fileStorageService.upload(file, "tasks");
                 imageUrls.add(imageUrl);
             } catch (Exception e) {
                 log.error("上传图片失败: {}", file.getOriginalFilename(), e);

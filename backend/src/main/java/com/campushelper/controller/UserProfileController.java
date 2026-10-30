@@ -1,10 +1,10 @@
 package com.campushelper.controller;
 
 import com.campushelper.common.UserContext;
-import com.campushelper.common.utils.AliyunOssUtil;
 import com.campushelper.entity.Result;
 import com.campushelper.entity.UserProfile;
 import com.campushelper.service.UserProfileService;
+import com.campushelper.storage.FileStorageService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.web.bind.annotation.*;
@@ -17,7 +17,7 @@ import org.springframework.web.multipart.MultipartFile;
 public class UserProfileController {
 
     private final UserProfileService userProfileService;
-    private final AliyunOssUtil aliyunOssUtil;
+    private final FileStorageService fileStorageService;
 
     /**
      * 获取个人资料
@@ -66,8 +66,8 @@ public class UserProfileController {
             return Result.error("只允许上传图片文件");
         }
 
-        // 3. 上传到阿里云OSS
-        String avatarUrl = aliyunOssUtil.upload(file);
+        // 3. 上传头像
+        String avatarUrl = fileStorageService.upload(file, "avatars");
 
         // 4. 更新用户资料中的头像URL
         userProfileService.updateAvatar(stuId, avatarUrl);

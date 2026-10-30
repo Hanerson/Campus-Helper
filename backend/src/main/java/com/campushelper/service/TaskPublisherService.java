@@ -1,11 +1,11 @@
 package com.campushelper.service;
 
-import com.campushelper.common.utils.AliyunOssUtil;
 import com.campushelper.domain.task.exception.PermissionDeniedException;
 import com.campushelper.domain.task.exception.TaskNotFoundException;
 import com.campushelper.entity.Task;
 import com.campushelper.entity.TaskCategory;
 import com.campushelper.mapper.TaskPublisherMapper;
+import com.campushelper.storage.FileStorageService;
 import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import lombok.RequiredArgsConstructor;
@@ -29,7 +29,7 @@ public class TaskPublisherService {
     private final TaskPublisherMapper taskPublisherMapper;
     private final TaskLifecycleService lifecycleService;
     private final TaskQueryService taskQueryService;
-    private final AliyunOssUtil aliyunOssUtil;
+    private final FileStorageService fileStorageService;
     private final ObjectMapper objectMapper = new ObjectMapper();
 
     /**
@@ -164,9 +164,9 @@ public class TaskPublisherService {
             // 找出被移除的图片（在旧列表中但不在新列表中）
             for (String oldImage : oldImages) {
                 if (!newImages.contains(oldImage)) {
-                    // 删除OSS中的图片
-                    aliyunOssUtil.deleteFile(oldImage);
-                    log.info("已删除OSS图片: {}", oldImage);
+                    // 删除存储中的图片
+                    fileStorageService.delete(oldImage);
+                    log.info("已删除存储中的图片: {}", oldImage);
                 }
             }
         } catch (Exception e) {

@@ -40,7 +40,7 @@ public class UserController {
         User user = userService.login(userLoginDTO.getStuID(), userLoginDTO.getPassword());
 
         if(user == null){
-            return Result.error("wrong ID or password");
+            return Result.error(401, "学号或密码错误");
         }
 
         // 2. 生成JWT令牌
