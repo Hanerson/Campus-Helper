@@ -9,6 +9,7 @@ import TaskPublisher from './pages/TaskPublisher.jsx';
 import MonthlyRank from './pages/MonthlyRank.jsx';
 import ProtectedRoute from './components/ProtectedRoute';
 import TodoList from './components/TodoList';
+import { ToastProvider } from './components/ui/Toast';
 
 // 路由配置
 const RootRouter = () => {
@@ -87,11 +88,13 @@ const RootRouter = () => {
 
 export default function App() {
     return (
-        <BrowserRouter>
-            <div className="min-h-screen bg-white">
-                <RootRouter />
-                <TodoList />
-            </div>
-        </BrowserRouter>
+        <ToastProvider>
+            <BrowserRouter>
+                <div className="min-h-screen bg-white">
+                    <RootRouter />
+                    <TodoList />
+                </div>
+            </BrowserRouter>
+        </ToastProvider>
     );
 }

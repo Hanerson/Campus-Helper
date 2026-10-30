@@ -36,10 +36,10 @@ export default function UserStatusBar() {
     return (
         <button
             onClick={() => navigate('/profile')}
-            className="flex items-center gap-3 bg-white/10 backdrop-blur-xl border border-white/20 px-4 py-2 hover:bg-white/20 transition cursor-pointer"
+            className="flex items-center gap-2 bg-white/10 backdrop-blur-xl border border-white/20 px-3 py-1.5 hover:bg-white/20 transition cursor-pointer"
         >
             {/* 头像 */}
-            <div className="w-10 h-10 rounded-full overflow-hidden border-2 border-white/50">
+            <div className="w-8 h-8 rounded-full overflow-hidden border-2 border-white/50">
                 <img
                     src={userInfo.avatarUrl || `https://api.dicebear.com/7.x/avataaars/svg?seed=${localStorage.getItem('current_stuId')}`}
                     alt="头像"
@@ -48,11 +48,11 @@ export default function UserStatusBar() {
             </div>
 
             {/* 昵称和邮箱 */}
-            <div className="text-left">
-                <div className="text-white font-semibold text-sm">
+            <div className="text-left leading-tight">
+                <div className="text-white font-semibold text-xs">
                     {userInfo.nickname || '加载中...'}
                 </div>
-                <div className="text-white/60 text-xs">
+                <div className="text-white/60 text-[10px]">
                     {userInfo.email || ''}
                 </div>
             </div>
