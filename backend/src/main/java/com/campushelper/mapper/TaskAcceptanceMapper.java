@@ -139,4 +139,67 @@ public interface TaskAcceptanceMapper {
             "AND NOT EXISTS (SELECT 1 FROM task_rating tr WHERE tr.task_id = t.id AND tr.rater_role = 'accepter') " +
             "ORDER BY ta.completed_at DESC")
     List<Task> getTasksPendingRatingAsAccepter(@Param("accepterStuId") String accepterStuId);
+
+    /**
+     * 乐观锁接单：仅当任务仍为待接单且版本一致时才更新接单人
+     * @param taskId 任务ID
+     * @param expectedVersion 期望版本号
+     * @param accepterStuId 接单人学号
+     * @return 影响行数
+     */
+    @Update("UPDATE task SET accepter_stuID = #{accepterStuId}, completion_status = 1, version = version + 1 " +
+            "WHERE id = #{taskId} AND version = #{expectedVersion} AND completion_status = 0")
+    int tryAccept(@Param("taskId") Long taskId,
+                  @Param("expectedVersion") int expectedVersion,
+                  @Param("accepterStuId") String accepterStuId);
+
+    /**
+     * 乐观锁状态流转：仅当版本与当前状态均匹配时才更新完成状态
+     * @param taskId 任务ID
+     * @param expectedVersion 期望版本号
+     * @param expectedStatus 期望的当前完成状态
+     * @param nextStatus 目标完成状态
+     * @return 影响行数
+     */
+    @Update("UPDATE task SET completion_status = #{nextStatus}, version = version + 1 " +
+            "WHERE id = #{taskId} AND version = #{expectedVersion} AND completion_status = #{expectedStatus}")
+    int transitionStatus(@Param("taskId") Long taskId,
+                         @Param("expectedVersion") int expectedVersion,
+                         @Param("expectedStatus") int expectedStatus,
+                         @Param("nextStatus") int nextStatus);
+
+    /**
+     * 乐观锁撤回：接单人撤单，任务恢复为待接单
+     * @param taskId 任务ID
+     * @param expectedVersion 期望版本号
+     * @return 影响行数
+     */
+    @Update("UPDATE task SET accepter_stuID = NULL, completion_status = 0, version = version + 1 " +
+            "WHERE id = #{taskId} AND version = #{expectedVersion} AND completion_status = 1")
+    int withdrawToPublished(@Param("taskId") Long taskId,
+                            @Param("expectedVersion") int expectedVersion);
+
+    /**
+     * 更新接单记录状态
+     * @param taskId 任务ID
+     * @param stuId 接单人学号
+     * @param status 接单状态
+     * @return 影响行数
+     */
+    @Update("UPDATE task_acceptance SET status = #{status} " +
+            "WHERE task_id = #{taskId} AND accepter_stu_id = #{stuId}")
+    int updateAcceptanceStatus(@Param("taskId") Long taskId,
+                               @Param("stuId") String stuId,
+                               @Param("status") int status);
+
+    /**
+     * 写入或重置接单记录（同一任务同一接单人仅保留一条）
+     * @param taskId 任务ID
+     * @param stuId 接单人学号
+     * @return 影响行数
+     */
+    @Insert("INSERT INTO task_acceptance (task_id, accepter_stu_id, status, accepted_at) " +
+            "VALUES (#{taskId}, #{stuId}, 0, NOW()) " +
+            "ON DUPLICATE KEY UPDATE status = 0, accepted_at = NOW(), completed_at = NULL")
+    int upsertAcceptance(@Param("taskId") Long taskId, @Param("stuId") String stuId);
 }

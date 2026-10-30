@@ -36,4 +36,12 @@ public interface TaskRatingMapper {
      */
     @Select("SELECT COUNT(*) > 0 FROM task_rating WHERE task_id = #{taskId} AND rater_role = #{ratingType}")
     boolean existsByTaskIdAndType(@Param("taskId") Long taskId, @Param("ratingType") String ratingType);
+
+    /**
+     * 统计任务已评价的角色数量（用于判断双方是否都完成评价）
+     * @param taskId 任务ID
+     * @return 不同评价角色的数量
+     */
+    @Select("SELECT COUNT(DISTINCT rater_role) FROM task_rating WHERE task_id = #{taskId}")
+    int countRaterRoles(@Param("taskId") Long taskId);
 }
