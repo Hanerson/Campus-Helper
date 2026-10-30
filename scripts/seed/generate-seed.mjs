@@ -2,10 +2,12 @@
 // 运行：node scripts/seed/generate-seed.mjs
 //
 // 说明：
+// - 所有时间戳都写成相对数据库加载时刻的 SQL 表达式（DATE_SUB/DATE_ADD NOW()），
+//   因此无论何时打包或部署，任务大厅都不会因为日期过期而被清空。
 // - 数据在 docker 初始化阶段加载，此时 V7/V8 尚未执行，因此 task 不写 version，
 //   user_profile 不写 composite_score。
 // - points_ledger 由 V9 创建，晚于初始化脚本，所以积分流水单独写进 V12。
-// - 所有日期以 2026-10-30 20:00（南京时间）为基准，保证反复生成结果一致。
+// - 生成器可重复运行：会先删除上一次生成的数据块，再按固定顺序重新生成。
 
 import { readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
@@ -16,8 +18,7 @@ import {
   users,
   taskTemplates,
   taskVariants,
-  ratingCommentsPublisher,
-  ratingCommentsAccepter,
+  ratingComments,
 } from './data.mjs';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
@@ -29,7 +30,7 @@ const PASSWORD_HASH = '$2a$10$Jh6MbE8u.ejuc.wMG1RsxOC2U73wsmGFoBxklC67eAG/3SmZiu
 const DAY = 86400000;
 const HOUR = 3600000;
 
-// 2026-10-30 20:00:00，直接当作要写入 SQL 的本地墙钟时间使用。
+// 仅作为相对时间的计算基准，最终输出的是相对 NOW() 的表达式。
 const BASE_MS = Date.UTC(2026, 9, 30, 20, 0, 0);
 
 // 固定种子 PRNG，保证每次生成的数据一致。
@@ -51,11 +52,25 @@ function dayAt(offsetDays, hour, minute = 0) {
   return Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate(), hour, minute, 0);
 }
 
-function fmt(ms) {
-  const d = new Date(ms);
-  const p = (n) => String(n).padStart(2, '0');
-  return `${d.getUTCFullYear()}-${p(d.getUTCMonth() + 1)}-${p(d.getUTCDate())} ` +
-    `${p(d.getUTCHours())}:${p(d.getUTCMinutes())}:${p(d.getUTCSeconds())}`;
+class RawSql {
+  constructor(sql) {
+    this.sql = sql;
+  }
+}
+
+const raw = (sql) => new RawSql(sql);
+
+/**
+ * 把基准毫秒数转换为相对数据库加载时刻的 SQL 表达式，保留分钟级相对间距。
+ */
+function sqlTime(ms) {
+  if (ms === null || ms === undefined) return null;
+  const diff = ms - BASE_MS;
+  const minutes = Math.round(Math.abs(diff) / 60000);
+  if (minutes === 0) return raw('NOW()');
+  return raw(diff < 0
+    ? `DATE_SUB(NOW(), INTERVAL ${minutes} MINUTE)`
+    : `DATE_ADD(NOW(), INTERVAL ${minutes} MINUTE)`);
 }
 
 function sqlStr(value) {
@@ -65,6 +80,7 @@ function sqlStr(value) {
 
 function sqlVal(value) {
   if (value === null || value === undefined) return 'NULL';
+  if (value instanceof RawSql) return value.sql;
   if (typeof value === 'number') return String(value);
   return sqlStr(value);
 }
@@ -75,11 +91,63 @@ function insertBlock(table, columns, rows) {
   return `${head}${body};\n`;
 }
 
+function campusOf(location) {
+  if (location.includes('仙林')) return '仙林校区';
+  if (location.includes('鼓楼')) return '鼓楼校区';
+  if (location.includes('浦口')) return '浦口校区';
+  throw new Error(`无法从地点判断校区: ${location}`);
+}
+
+// ---------------------------------------------------------------------------
+// 去重与可重复生成
+// ---------------------------------------------------------------------------
+
+const GENERATED_BEGIN = '-- BEGIN GENERATED SEED DATA';
+const GENERATED_END = '-- END GENERATED SEED DATA';
+
+function stripGeneratedBlock(text) {
+  return text.replace(
+    new RegExp(`${GENERATED_BEGIN}[\\s\\S]*?${GENERATED_END}\\n?`, 'g'),
+    '',
+  );
+}
+
+/**
+ * 删除旧 dump 的 INSERT 语句（可能跨多行）以及 LOCK / UNLOCK TABLES。
+ * 只保留 CREATE TABLE、SET 和 /*!...*\/ 语句。
+ */
+function stripLegacyInserts(text) {
+  const lines = text.split(/\r?\n/);
+  const kept = [];
+  let skippingInsert = false;
+
+  for (const line of lines) {
+    const trimmed = line.trimStart();
+    if (skippingInsert) {
+      if (trimmed.endsWith(';')) skippingInsert = false;
+      continue;
+    }
+    if (trimmed.startsWith('INSERT INTO')) {
+      if (!trimmed.endsWith(';')) skippingInsert = true;
+      continue;
+    }
+    if (trimmed.startsWith('LOCK TABLES') || trimmed.startsWith('UNLOCK TABLES')) {
+      continue;
+    }
+    kept.push(line);
+  }
+
+  return kept.join('\n');
+}
+
 // ---------------------------------------------------------------------------
 // 任务状态与人员分配
 // ---------------------------------------------------------------------------
 
-const allTaskData = [...taskTemplates, ...taskVariants].map((template, index) => ({ ...template, index }));
+const allTaskData = [...taskTemplates, ...taskVariants].map((template) => ({
+  ...template,
+  campus: campusOf(template.location),
+}));
 
 if (allTaskData.length !== 50) {
   throw new Error(`需要 50 条任务，当前 ${allTaskData.length} 条`);
@@ -87,11 +155,14 @@ if (allTaskData.length !== 50) {
 
 const DEMO_STU_ID = '241250013';
 const studentIds = users.map((u) => u.stuId);
-const nonDemoIds = studentIds.filter((id) => id !== DEMO_STU_ID);
+const idsByCampus = new Map();
+for (const user of users) {
+  if (!idsByCampus.has(user.campus)) idsByCampus.set(user.campus, []);
+  idsByCampus.get(user.campus).push(user.stuId);
+}
 
 // 0 已发布 ×22，1 已接单 ×8，2 待确认 ×4，3 已完成 ×10，4 已评价 ×6。
 const statuses = new Array(50);
-// 前 9 条固定给演示账号 241250013，覆盖各种身份与状态。
 statuses[0] = 0;
 statuses[1] = 1;
 statuses[2] = 2;
@@ -114,15 +185,81 @@ for (let i = 9; i < 50; i += 1) {
   statuses[i] = remainingStatuses[i - 9];
 }
 
-const tasks = allTaskData.map((data, i) => {
-  const status = statuses[i];
-  const isDemoPublisher = i <= 4;
-  const publisherStuId = isDemoPublisher ? DEMO_STU_ID : pick(nonDemoIds);
+const preTasks = allTaskData.map((data, index) => ({ ...data, index, status: statuses[index] }));
+
+const indexesByStatus = new Map();
+for (const task of preTasks) {
+  if (!indexesByStatus.has(task.status)) indexesByStatus.set(task.status, []);
+  indexesByStatus.get(task.status).push(task.index);
+}
+
+// 演示账号 241250013 位于仙林校区：在仙林任务中为其挑选 5 条发布任务（覆盖 0-4 状态），
+// 以及 4 条接单任务（覆盖 1-4 状态）。任务本身的 id / 状态不移动，保证积分流水行集合不变。
+const demoPublisherIndexes = new Set();
+for (const status of [0, 1, 2, 3, 4]) {
+  const index = (indexesByStatus.get(status) ?? []).find(
+    (i) => preTasks[i].campus === '仙林校区' && !demoPublisherIndexes.has(i),
+  );
+  if (index === undefined) {
+    throw new Error(`找不到可用于演示账号发布的仙林任务，status=${status}`);
+  }
+  demoPublisherIndexes.add(index);
+}
+
+const demoAccepterIndexes = new Set();
+for (const status of [1, 2, 3, 4]) {
+  const index = (indexesByStatus.get(status) ?? []).find(
+    (i) => preTasks[i].campus === '仙林校区'
+      && !demoPublisherIndexes.has(i)
+      && !demoAccepterIndexes.has(i),
+  );
+  if (index === undefined) {
+    throw new Error(`找不到可用于演示账号接单的仙林任务，status=${status}`);
+  }
+  demoAccepterIndexes.add(index);
+}
+
+// 约 1/6 的任务故意安排成跨校区接单：发布人仍在任务所在校区，接单人来自其他校区。
+const eligibleCrossIndexes = preTasks
+  .filter((task) => task.status >= 1
+    && !demoPublisherIndexes.has(task.index)
+    && !demoAccepterIndexes.has(task.index))
+  .map((task) => task.index);
+const crossStep = Math.max(1, Math.floor(eligibleCrossIndexes.length / 8));
+const crossCampusIndexes = new Set(
+  eligibleCrossIndexes.filter((_, i) => i % crossStep === 0).slice(0, 8),
+);
+
+function idsOn(campus) {
+  return idsByCampus.get(campus) ?? [];
+}
+
+function idsOff(campus) {
+  return [...idsByCampus.entries()]
+    .filter(([name]) => name !== campus)
+    .flatMap(([, ids]) => ids)
+    .filter((id) => id !== DEMO_STU_ID);
+}
+
+const tasks = preTasks.map((data) => {
+  const status = data.status;
+  let publisherStuId;
   let accepterStuId = null;
+
+  if (demoPublisherIndexes.has(data.index)) {
+    publisherStuId = DEMO_STU_ID;
+  } else {
+    publisherStuId = pick(idsOn(data.campus).filter((id) => id !== DEMO_STU_ID));
+  }
+
   if (status >= 1) {
-    accepterStuId = i >= 5 && i <= 8
-      ? DEMO_STU_ID
-      : pick(studentIds.filter((id) => id !== publisherStuId));
+    if (demoAccepterIndexes.has(data.index)) {
+      accepterStuId = DEMO_STU_ID;
+    } else if (crossCampusIndexes.has(data.index)) {
+      accepterStuId = pick(idsOff(data.campus));
+    } else {
+      accepterStuId = pick(idsOn(data.campus).filter((id) => id !== publisherStuId));
+    }
   }
 
   let createdAt;
@@ -154,7 +291,7 @@ const tasks = allTaskData.map((data, i) => {
 
   return {
     ...data,
-    id: i + 1,
+    id: data.index + 1,
     status,
     publisherStuId,
     accepterStuId,
@@ -170,13 +307,26 @@ const tasks = allTaskData.map((data, i) => {
 
 // ---------------------------------------------------------------------------
 // 评价：已评价任务双方互评；部分已完成任务只有发布人单方评价。
+// 文案与分数段绑定，且全量不重复。
 // ---------------------------------------------------------------------------
+
+const usedComments = new Set();
+
+function commentForRating(rating) {
+  const band = rating >= 9 ? 'warm' : rating >= 7 ? 'positive' : rating >= 5 ? 'neutral' : 'negative';
+  const comment = ratingComments[band].find((item) => !usedComments.has(item));
+  if (!comment) {
+    throw new Error(`分数段 ${band} 的评价文案已用完（rating=${rating}）`);
+  }
+  usedComments.add(comment);
+  return comment;
+}
 
 const ratings = [];
 const publisherRatingCycle = [9, 10, 8, 7, 10, 6, 9, 4, 10, 8];
 const accepterRatingCycle = [10, 9, 8, 7, 9, 10, 8, 9];
 
-function makeRating(task, role, rating, comment, at) {
+function makeRating(task, role, rating, at) {
   const isPublisher = role === 'publisher';
   return {
     taskId: task.id,
@@ -184,7 +334,7 @@ function makeRating(task, role, rating, comment, at) {
     rateeStuId: isPublisher ? task.accepterStuId : task.publisherStuId,
     role,
     rating,
-    comment,
+    comment: commentForRating(rating),
     createdAt: at,
   };
 }
@@ -196,14 +346,8 @@ for (const task of tasks) {
     const accepterRating = accepterRatingCycle[task.id % accepterRatingCycle.length];
     const publisherAt = Math.min(task.completedAt + randInt(3, 16) * HOUR, BASE_MS - HOUR);
     const accepterAt = Math.min(publisherAt + randInt(1, 8) * HOUR, BASE_MS - HOUR);
-    ratings.push(makeRating(
-      task, 'publisher', publisherRating,
-      ratingCommentsPublisher[task.id % ratingCommentsPublisher.length], publisherAt,
-    ));
-    ratings.push(makeRating(
-      task, 'accepter', accepterRating,
-      ratingCommentsAccepter[task.id % ratingCommentsAccepter.length], accepterAt,
-    ));
+    ratings.push(makeRating(task, 'publisher', publisherRating, publisherAt));
+    ratings.push(makeRating(task, 'accepter', accepterRating, accepterAt));
     task.updatedAt = accepterAt;
   } else if (task.status === 3) {
     completedSeen += 1;
@@ -211,10 +355,7 @@ for (const task of tasks) {
     if (completedSeen <= 4) {
       const publisherRating = publisherRatingCycle[task.id % publisherRatingCycle.length];
       const publisherAt = Math.min(task.completedAt + randInt(3, 16) * HOUR, BASE_MS - HOUR);
-      ratings.push(makeRating(
-        task, 'publisher', publisherRating,
-        ratingCommentsPublisher[task.id % ratingCommentsPublisher.length], publisherAt,
-      ));
+      ratings.push(makeRating(task, 'publisher', publisherRating, publisherAt));
       task.updatedAt = publisherAt;
     }
   }
@@ -339,17 +480,15 @@ for (const row of ledger) {
 // ---------------------------------------------------------------------------
 
 const original = readFileSync(SQL_PATH, 'utf8');
-const schemaOnly = original
+
+const schemaOnly = stripLegacyInserts(stripGeneratedBlock(original))
+  // 清理旧版生成器的注释头，避免重复追加。
+  .replace(/-- =+\r?\n-- 以下数据由 scripts\/seed\/generate-seed\.mjs[\s\S]*?-- =+\r?\n?/, '')
+  // 数据时间改为相对加载时刻，不再保留写死的导出日期。
+  .replace(/-- Dump completed on [^\r\n]*/g, '-- Seed data is generated relative to the moment this file is loaded.')
   .split(/\r?\n/)
-  .filter((line) => {
-    const trimmed = line.trimStart();
-    if (trimmed.startsWith('INSERT INTO')) return false;
-    if (trimmed.startsWith('LOCK TABLES')) return false;
-    if (trimmed.startsWith('UNLOCK TABLES')) return false;
-    return true;
-  })
   .join('\n')
-  .replace(/\n+$/, '\n');
+  .replace(/\n+$/, '');
 
 const userRows = [
   ...users,
@@ -388,25 +527,25 @@ const taskRows = tasks.map((task) => [
   null,
   task.detail,
   null,
-  task.startAt ? fmt(task.startAt) : null,
-  fmt(task.endAt),
-  fmt(task.createdAt),
-  fmt(task.updatedAt),
+  sqlTime(task.startAt),
+  sqlTime(task.endAt),
+  sqlTime(task.createdAt),
+  sqlTime(task.updatedAt),
 ]);
 
 const acceptanceRows = tasks
   .filter((task) => task.status >= 1)
   .map((task) => {
     const acceptanceStatus = task.status - 1; // 1→0, 2→1, 3→2, 4→3
-    const completed = task.status >= 3 ? fmt(task.completedAt) : null;
+    const completed = task.status >= 3 ? sqlTime(task.completedAt) : null;
     return [
       task.id,
       task.accepterStuId,
       acceptanceStatus,
-      fmt(task.acceptedAt),
+      sqlTime(task.acceptedAt),
       completed,
-      fmt(task.acceptedAt),
-      completed ?? (task.deliveredAt ? fmt(task.deliveredAt) : fmt(task.acceptedAt)),
+      sqlTime(task.acceptedAt),
+      completed ?? sqlTime(task.deliveredAt ?? task.acceptedAt),
     ];
   });
 
@@ -417,7 +556,7 @@ const ratingRows = ratings.map((rating) => [
   rating.role,
   rating.rating,
   rating.comment,
-  fmt(rating.createdAt),
+  sqlTime(rating.createdAt),
 ]);
 
 const notificationRows = notifications.map((n) => [
@@ -428,15 +567,15 @@ const notificationRows = notifications.map((n) => [
   n.content,
   n.relatedId,
   n.isRead,
-  fmt(n.createdAt),
+  sqlTime(n.createdAt),
 ]);
 
-const generatedSql = [
-  '-- ============================================================',
+const generatedBlock = [
+  GENERATED_BEGIN,
   '-- 以下数据由 scripts/seed/generate-seed.mjs 生成，请勿手工修改。',
   '-- 25 位用户（24 位学生 + 1 位管理员）、50 条任务及配套的接单、评价、通知。',
-  '-- 注意：本文件在 V7/V8 之前加载，因此不能出现 task.version 和 user_profile.composite_score。',
-  '-- ============================================================',
+  '-- 所有时间戳均相对数据库加载时刻生成，部署日期不会影响任务大厅。',
+  '-- 本文件在 V7/V8 之前加载，因此 INSERT 中不含 task.version 和 user_profile.composite_score。',
   '',
   insertBlock('user', ['id', 'stuID', 'email', 'password', 'role'], userRows),
   insertBlock('user_profile', [
@@ -456,21 +595,31 @@ const generatedSql = [
   insertBlock('notification', [
     'receiver_stu_id', 'sender_stu_id', 'type', 'title', 'content', 'related_id', 'is_read', 'created_at',
   ], notificationRows),
+  GENERATED_END,
 ].join('\n');
 
-writeFileSync(SQL_PATH, `${schemaOnly}\n${generatedSql}`, 'utf8');
+writeFileSync(SQL_PATH, `${schemaOnly}\n\n${generatedBlock}\n`, 'utf8');
 
 // ---------------------------------------------------------------------------
 // 生成 V12 积分流水迁移
 // ---------------------------------------------------------------------------
 
-const ledgerRows = ledger.map((row) => [
-  row.stuId, row.taskId, row.reason, row.amount, fmt(row.createdAt),
-]);
+// 用 EXISTS 过滤掉不存在的学号：旧数据库直接升级时不会因 user 外键失败。
+const ledgerSelects = ledger.map((row) => (
+  `  SELECT ${sqlStr(row.stuId)} AS stu_id, ${row.taskId} AS task_id, ` +
+  `${sqlStr(row.reason)} AS reason, ${row.amount} AS amount, ${sqlVal(sqlTime(row.createdAt))} AS created_at`
+)).join('\n  UNION ALL\n');
 
 const v12 = `-- V12: 根据种子任务补齐积分流水，并回算用户资料分数。
 -- 积分规则必须与 com.campushelper.domain.task.ScorePolicy 保持一致。
-${insertBlock('points_ledger', ['stu_id', 'task_id', 'reason', 'amount', 'created_at'], ledgerRows)}
+-- 只写入 dump 中真实存在的用户，避免旧数据库升级时触发 points_ledger 的用户外键。
+INSERT INTO points_ledger (stu_id, task_id, reason, amount, created_at)
+SELECT v.stu_id, v.task_id, v.reason, v.amount, v.created_at
+FROM (
+${ledgerSelects}
+) v
+WHERE EXISTS (SELECT 1 FROM user u WHERE u.stuID = v.stu_id);
+
 UPDATE user_profile p
 JOIN (
     SELECT stu_id,
@@ -491,12 +640,26 @@ writeFileSync(V12_PATH, v12, 'utf8');
 
 const statusCounts = [0, 0, 0, 0, 0];
 for (const status of statuses) statusCounts[status] += 1;
+const campusCounts = new Map();
+for (const task of tasks) {
+  campusCounts.set(task.campus, (campusCounts.get(task.campus) ?? 0) + 1);
+}
+
+let publisherMismatch = 0;
+let accepterMismatch = 0;
+const userCampus = new Map(users.map((u) => [u.stuId, u.campus]));
+for (const task of tasks) {
+  if (userCampus.get(task.publisherStuId) !== task.campus) publisherMismatch += 1;
+  if (task.accepterStuId && userCampus.get(task.accepterStuId) !== task.campus) accepterMismatch += 1;
+}
 
 console.log('已生成种子数据');
 console.log(`用户: ${userRows.length}（学生 ${users.length}，管理员 1）`);
 console.log(`任务: ${taskRows.length}，状态分布 PUBLISHED/ACCEPTED/PENDING/COMPLETED/RATED = ${statusCounts.join('/')}`);
+console.log(`校区分布: ${[...campusCounts.entries()].map(([c, n]) => `${c}=${n}`).join(', ')}`);
+console.log(`跨校区发布: ${publisherMismatch}，跨校区接单: ${accepterMismatch}`);
 console.log(`接单记录: ${acceptanceRows.length}`);
-console.log(`评价记录: ${ratingRows.length}`);
+console.log(`评价记录: ${ratingRows.length}（唯一文案 ${usedComments.size} 条）`);
 console.log(`积分流水: ${ledger.length}`);
 console.log(`通知: ${notificationRows.length}`);
 console.log('积分核对（学号 -> 总分 / 完成任务数）:');
