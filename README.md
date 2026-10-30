@@ -4,13 +4,15 @@
 
 ![Java](https://img.shields.io/badge/Java-17-orange)
 ![Spring Boot](https://img.shields.io/badge/Spring%20Boot-4.0.6-brightgreen)
-![React](https://img.shields.io/badge/React-18-blue)
-![MySQL](https://img.shields.io/badge/MySQL-8.0-blue)
-![License](https://img.shields.io/badge/License-MIT-yellow)
+![React](https://img.shields.io/badge/React-19-blue)
+![Vite](https://img.shields.io/badge/Vite-8-purple)
+![MySQL](https://img.shields.io/badge/MySQL-8.4-blue)
+![Redis](https://img.shields.io/badge/Redis-7-red)
+![Tailwind CSS](https://img.shields.io/badge/Tailwind%20CSS-4.2-38bdf8)
 
 **诚朴雄伟 · 励学敦行 — 展现南大学子的互助风采**
 
-[功能特性](#-功能特性) • [技术栈](#-技术栈) • [快速开始](#-快速开始) • [项目结构](#-项目结构) • [API文档](#-api文档)
+[功能特性](#-功能特性) • [技术栈](#-技术栈) • [架构说明](#-架构说明) • [快速开始](#-快速开始) • [核心规则](#-核心规则) • [API 概览](#-api-概览)
 
 </div>
 
@@ -18,104 +20,92 @@
 
 ## 📖 项目简介
 
-CampusHelper 是一个面向南京大学学生的校园互助平台，旨在构建一个安全、高效、透明的校园任务互助生态系统。通过实名认证和积分激励机制，促进同学之间的互帮互助，营造温暖和谐的校园文化氛围。
-
-### 🎯 核心价值
-
-- **安全可靠**：基于南京大学统一身份认证系统，确保用户真实身份
-- **透明公正**：公开的评价体系和积分算法，建立信任机制
-- **高效便捷**：智能化的任务匹配和通知系统，提升互助效率
-- **激励成长**：完善的积分排行榜，激励学生积极参与互助活动
+CampusHelper 是面向南京大学学生的校园互助平台。同学可以发布代取快递、代买代办、打印复印、学习互助、技术求助、寻找队友等任务，其他同学接单完成，双方互相评价，并累计积分与排行榜。平台提供任务状态机、并发接单保护、联系方式脱敏、通知、待办和管理后台。
 
 ---
 
 ## ✨ 功能特性
 
-### 🔐 用户系统
-- ✅ 南京大学邮箱认证注册/登录
-- ✅ JWT Token 身份验证
-- ✅ 个人资料管理（头像、昵称、院系等）
-- ✅ 实时用户状态展示
+### 用户系统
+- 学号 + 密码注册与登录，登录后签发 JWT，密码以 BCrypt 存储
+- 个人资料查看与更新、头像上传
+- 普通用户与管理员两种角色，管理端接口由 `@RequireRole` 控制
 
-### 📋 任务管理
-- ✅ 任务发布与编辑（支持多图上传）
-- ✅ 任务分类浏览（代取快递、打印资料、寻找队友等）
-- ✅ 智能搜索与筛选
-- ✅ 加急任务标识
-- ✅ 任务详情查看与接单
+### 任务管理
+- 发布任务，支持最多 9 张图片（单张不超过 5 MB），图片默认存本地磁盘，配置 OSS 后可切换
+- 任务大厅按分类浏览、关键词搜索、加急筛选
+- 服务端分页；前端任务列表提供 300 ms 防抖搜索、分类筛选和当前页排序（最新发布 / 报酬最高 / 截止最近）
+- 发布人可编辑、删除、撤销自己的任务；接单人可撤回接单
 
-### 🤝 互助流程
-- ✅ 一键接单机制
-- ✅ 任务状态流转（未接单 → 已接单 → 待确认 → 已完成 → 已评价）
-- ✅ 任务完成确认
-- ✅ 双向评价体系（发布人评接单人、接单人评发布人）
+### 互助流程
+- 接单使用乐观锁条件更新，避免同一任务被重复接单
+- 显式任务状态机：待接单 → 已接单 → 待确认 → 已完成 → 已评价，另有已撤销分支
+- 接单人标记完成，发布人确认完成
+- 双向评价：发布人评接单人、接单人评发布人，各 1–10 分
 
-### ⭐ 评价系统
-- ✅ 10分制评分机制
-- ✅ 评价内容展示
-- ✅ 评价通知推送
-- ✅ 动态积分计算：
-  - 接单人获得积分：`(任务报酬 × 5 + 是否紧急?30:0) × (评分 - 5) × 10%`
-  - 发布人获得积分：评分 ≥ 7 时增加 30 分
+### 待办与通知
+- 四类待办：待确认（发布人）、进行中（接单人）、待评价（发布人）、待评价（接单人）
+- 接单、撤回、标记完成、确认完成、收到评价时生成通知
+- 未读数量、单条已读、全部已读
 
-### 📊 待办系统
-- ✅ 右下角固定待办入口
-- ✅ 四类待办分类：
-  - 待确认（发布人视角）
-  - 进行中（接单人视角）
-  - 待评价（发布人评价接单人）
-  - 待评价（接单人评价发布人）
-- ✅ 实时数量徽章提示
+### 排行榜
+- 积分排行、接单数量排行、综合排行
+- 首页 TOP3 展示
+- 综合得分由数据库生成列 `score / 10.0 * 0.3 + tasks_completed` 计算
 
-### 🔔 通知中心
-- ✅ 评价通知推送
-- ✅ 未读通知标记
-- ✅ 通知详情查看
-- ✅ 一键全部已读
+### 管理后台
+- 平台统计摘要（累计任务、已完成、活跃用户、平均评分）
+- 按完成状态筛选任务列表，支持强制下架
+- 非管理员访问 `/admin` 会进入前端 403 面板，后端接口返回 403
 
-### 🏆 排行榜系统
-- ✅ 积分排行榜
-- ✅ 完成任务数排行榜
-- ✅ 综合得分排行榜（加权算法）
-- ✅ TOP3 首页展示
-- ✅ 月度排行统计
-
-### 💾 数据存储
-- ✅ 阿里云 OSS 图片存储
-- ✅ MySQL 数据库持久化
-- ✅ Flyway 数据库版本管理
+### 数据与安全
+- MySQL 持久化，Flyway 管理迁移（`V6`–`V12`）
+- Redis 缓存任务列表、分类、搜索、详情、排行榜和个人资料
+- 任务详情与列表中的 `contactInfo` 仅对发布人或接单人可见
+- 已撤销任务仅发布人可见
 
 ---
 
 ## 🛠️ 技术栈
 
-### 后端技术
+### 后端
+
 | 技术 | 版本 | 说明 |
 |------|------|------|
 | Java | 17 | 开发语言 |
 | Spring Boot | 4.0.6 | 核心框架 |
-| MyBatis | Latest | ORM 框架 |
-| MySQL | 8.0 | 关系型数据库 |
-| Flyway | Latest | 数据库迁移工具 |
-| JWT | Latest | 身份认证 |
-| Lombok | Latest | 代码简化 |
-| Aliyun OSS SDK | Latest | 对象存储 |
+| MyBatis | 4.0.1 starter | 注解 Mapper |
+| MySQL | 8.4 | 关系型数据库（Docker 镜像 `mysql:8.4`） |
+| Redis | 7 | 缓存（Docker 镜像 `redis:7-alpine`） |
+| Flyway | Spring Boot 管理 | 数据库迁移 |
+| JJWT | 0.9.1 | JWT 签发与解析 |
+| Spring Security Crypto | Spring Boot 管理 | BCrypt 密码哈希 |
+| Aliyun OSS SDK | 3.15.1 | 可选的对象存储 |
+| Lombok | Spring Boot 管理 | 代码简化 |
 
-### 前端技术
+### 前端
+
 | 技术 | 版本 | 说明 |
 |------|------|------|
-| React | 18.x | UI 框架 |
-| Vite | 5.x | 构建工具 |
-| React Router | 6.x | 路由管理 |
-| Axios | Latest | HTTP 客户端 |
-| Lucide React | Latest | 图标库 |
-| Tailwind CSS | 3.x | 样式框架 |
+| React | 19.2.5 | UI 框架 |
+| Vite | 8.0 | 构建工具 |
+| React Router | 6.22 | 路由 |
+| Tailwind CSS | 4.2.4 | 样式框架 |
+| Axios | 1.16 | HTTP 客户端 |
+| Lucide React | 1.16 | 图标 |
 
-### 开发工具
-- **IDE**: IntelliJ IDEA / VS Code
-- **API 测试**: Postman / Swagger
-- **版本控制**: Git
-- **包管理**: Maven (后端) / npm (前端)
+---
+
+## 🏗️ 架构说明
+
+关键设计文档见 [`docs/architecture.md`](docs/architecture.md)，包含：
+
+- 任务状态机与转移表
+- 乐观锁条件更新与唯一索引如何阻止重复接单
+- Redis 缓存名、TTL、提交后清理、预热与降级
+- 数据库索引及其服务的查询，`composite_score` 生成列
+- JWT → 拦截器 → `@RequireRole` 的权限链路
+- 事务提交后的异步通知与积分流水幂等
 
 ---
 
@@ -125,62 +115,33 @@ CampusHelper 是一个面向南京大学学生的校园互助平台，旨在构�
 
 - JDK 17+
 - Node.js 18+
-- MySQL 8.0+
+- Docker（用于 MySQL 8.4 与 Redis 7）
 - Maven 3.6+
 
-### 1️⃣ 克隆项目
+### 1️⃣ 启动 MySQL 与 Redis
+
+在仓库根目录执行：
 
 ```bash
-git clone https://gitlab.example.com/campushelper.git
-cd CampusHelper
+docker compose up -d
 ```
 
-### 2️⃣ 数据库配置
+`docker compose` 会启动 MySQL（root 密码 `123456`，数据库 `campus_helper`）与 Redis，并把根目录的 `campus_helper.sql` 作为初始化脚本导入（50 条示例任务、用户、评价、积分流水等）。等待两个容器的健康检查通过（约 30 秒）。
 
-#### 方式一：使用 SQL 文件初始化（推荐）
+> 如果之前已经初始化过数据卷，种子不会重新导入。需要恢复最新种子时执行 `docker compose down -v && docker compose up -d`，这会删除并重建 MySQL 数据卷（只影响本地示例数据）。
 
-项目根目录提供了完整的数据库脚本 `campus_helper.sql`，可以直接导入：
+### 2️⃣ 启动后端
+
+`JwtProperties` 要求必须提供 `JWT_SECRET_KEY`，否则启动失败。在仓库根目录执行：
 
 ```bash
-# 使用 MySQL 命令行导入
-mysql -u root -p < campus_helper.sql
+JWT_SECRET_KEY=dev-only-campushelper-secret-key-please-change-32 \
+  mvn -q -f backend/pom.xml spring-boot:run
 ```
 
-或者在 MySQL 客户端中执行：
+后端监听 `http://localhost:8080`，Flyway 会自动应用迁移。默认连接 `localhost:3306`（`root` / `123456`）与 `localhost:6379`，可通过环境变量覆盖（见[配置](#-配置)）。
 
-```sql
-source /path/to/CampusHelper/campus_helper.sql;
-```
-
-#### 方式二：手动创建数据库
-
-如果你希望手动创建数据库并让 Flyway 自动迁移，可以执行：
-
-```sql
-CREATE DATABASE campus_helper CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
-```
-
-修改后端配置文件 `backend/src/main/resources/application.yml`：
-
-```yaml
-spring:
-  datasource:
-    url: jdbc:mysql://localhost:3306/campus_helper?createDatabaseIfNotExist=true&useSSL=false&serverTimezone=Asia/Shanghai&allowPublicKeyRetrieval=true
-    username: root
-    password: your_password
-```
-
-### 3️⃣ 启动后端服务
-
-```bash
-cd backend
-mvn clean install
-mvn spring-boot:run
-```
-
-后端服务将在 `http://localhost:8080` 启动，Flyway 会自动执行数据库迁移脚本。
-
-### 4️⃣ 启动前端服务
+### 3️⃣ 启动前端
 
 ```bash
 cd frontend
@@ -188,11 +149,71 @@ npm install
 npm run dev
 ```
 
-前端服务将在 `http://localhost:5173` 启动。
+前端监听 `http://localhost:5173`，通过 axios 直接请求 `http://localhost:8080`。
 
-### 5️⃣ 访问应用
+### 4️⃣ 登录
 
-打开浏览器访问 `http://localhost:5173`，使用南京大学邮箱注册并登录即可开始使用。
+打开 `http://localhost:5173`，使用下方演示账号登录。
+
+### 演示账号
+
+所有种子用户的密码都是 `nju123456`。
+
+| 学号 | 角色 | 说明 |
+|------|------|------|
+| `241250013` | 普通用户 | 种子任务 1 的发布人，可用于接单、评价等演示 |
+| `241250014` | 普通用户 | 第二个普通账号，可用于并发接单演示 |
+| `241250000` | 管理员 | 可访问 `/admin` 管理后台 |
+
+其余 `241250001`–`241250024` 也是普通用户（密码相同）。
+
+---
+
+## 📐 核心规则
+
+### 任务状态码
+
+| 值 | 状态 |
+|----|------|
+| 0 | 待接单 |
+| 1 | 已接单 |
+| 2 | 待确认 |
+| 3 | 已完成 |
+| 4 | 已评价 |
+| 5 | 已撤销 |
+
+### 积分规则
+
+实现在 `backend/src/main/java/com/campushelper/domain/task/ScorePolicy.java`。记 `price` 为任务报酬的数字部分，非数字（如“免费”）按 0 计算：
+
+| 场景 | 积分 |
+|------|------|
+| 发布人确认完成 | 接单人获得 `100 + floor(price * 3 / 10)`；加急任务再 +30 |
+| 发布人评价接单人 | 接单人获得 `floor((price * 5 + 加急 ? 30 : 0) * (rating - 5) * 0.1)`，评分低于 5 时为负 |
+| 接单人评价发布人 | 评分 ≥ 7 时发布人获得 30 分，否则 0 |
+
+积分流水写入 `points_ledger`，唯一键 `(task_id, stu_id, reason)` 保证重复事件不会重复加分。
+
+---
+
+## 📡 API 概览
+
+后端接口默认不带统一前缀（通知接口除外）。除登录、注册和 `/media/**` 外，请求都需要 `Authorization: Bearer <token>`。
+
+| 分组 | 方法与路径 | 说明 |
+|------|-----------|------|
+| 认证 | `POST /user/login` / `POST /user/register` | 登录 / 注册 |
+| 资料 | `GET /user/profile/me`、`PUT /user/profile/update`、`POST /user/profile/upload-avatar` | 个人资料 |
+| 任务大厅 | `GET /task/accepter/list`、`/urgent`、`/category/{category}`、`/search` | 列表、加急、分类、搜索 |
+| 任务详情 | `GET /task/accepter/{id}` | 详情（按查看者脱敏） |
+| 接单 | `POST /task/accepter/accept-task/{id}`、`POST /task/accepter/withdraw/{id}` | 接单 / 撤回 |
+| 发布 | `POST /task/publisher/publish`、`GET /task/publisher/my-tasks`、`PUT /task/publisher/update/{id}`、`DELETE /task/publisher/delete/{id}`、`POST /task/publisher/upload-images` | 发布与管理 |
+| 完成 | `POST /task/completion/mark-completed/{id}`、`POST /task/completion/confirm/{id}`、`GET /task/completion/todo-list`、`GET /task/completion/login-reminders` | 标记 / 确认 / 待办 |
+| 评价 | `POST /task/rating/rate-accepter/{id}`、`POST /task/rating/rate-publisher/{id}` | 双向评价，请求体 `{ "rating": 1-10, "comment": "..." }` |
+| 通知 | `GET /api/notifications`、`GET /api/notifications/unread-count`、`PUT /api/notifications/{id}/read`、`PUT /api/notifications/read-all` | 通知中心 |
+| 排行榜 | `GET /leaderboard/list?type=score&limit=50`（`type` 可取 `score`、`tasks`、`composite`）、`GET /leaderboard/top3` | 排行榜 |
+| 统计 | `GET /stats/summary` | 平台统计 |
+| 管理 | `GET /admin/stats`、`GET /admin/tasks`、`POST /admin/tasks/{id}/offline` | 仅管理员 |
 
 ---
 
@@ -200,391 +221,80 @@ npm run dev
 
 ```
 CampusHelper/
-├── backend/                          # 后端项目
+├── backend/
 │   ├── src/main/java/com/campushelper/
-│   │   ├── controller/               # REST API 控制器
-│   │   │   ├── UserController.java
-│   │   │   ├── UserProfileController.java
-│   │   │   ├── TaskPublisherController.java
-│   │   │   ├── TaskAccepterController.java
-│   │   │   ├── TaskCompletionController.java
-│   │   │   ├── TaskRatingController.java
-│   │   │   └── NotificationController.java
-│   │   ├── service/                  # 业务逻辑层
-│   │   │   ├── UserService.java
-│   │   │   ├── UserProfileService.java
-│   │   │   ├── TaskPublisherService.java
-│   │   │   ├── TaskAccepterService.java
-│   │   │   ├── TaskCompletionService.java
-│   │   │   ├── TaskRatingService.java
-│   │   │   └── NotificationService.java
-│   │   ├── mapper/                   # MyBatis Mapper 接口
-│   │   │   ├── UserMapper.java
-│   │   │   ├── UserProfileMapper.java
-│   │   │   ├── TaskPublisherMapper.java
-│   │   │   ├── TaskAccepterMapper.java
-│   │   │   ├── TaskAcceptanceMapper.java
-│   │   │   ├── TaskRatingMapper.java
-│   │   │   └── NotificationMapper.java
-│   │   ├── entity/                   # 实体类
-│   │   │   ├── User.java
-│   │   │   ├── UserProfile.java
-│   │   │   ├── Task.java
-│   │   │   ├── TaskAcceptance.java
-│   │   │   ├── TaskRating.java
-│   │   │   └── Notification.java
-│   │   ├── DTO/                      # 数据传输对象
-│   │   ├── VO/                       # 视图对象
-│   │   ├── common/                   # 通用组件
-│   │   │   ├── constants/            # 常量定义
-│   │   │   ├── utils/                # 工具类
-│   │   │   └── UserContext.java      # ThreadLocal 用户上下文
-│   │   ├── config/                   # 配置类
-│   │   │   ├── CorsConfig.java
-│   │   │   ├── JwtProperties.java
-│   │   │   ├── WebConfig.java
-│   │   │   └── GlobalExceptionHandler.java
-│   │   ├── interceptor/              # 拦截器
-│   │   │   └── JwtTokenAdminInterceptor.java
-│   │   └── CampusHelperApplication.java
+│   │   ├── controller/            # REST 控制器（含 AdminController）
+│   │   ├── service/               # 业务服务、缓存预热线、事件监听器
+│   │   │   └── event/             # CacheEvictionListener / NotificationListener / PointsListener
+│   │   ├── domain/task/           # 状态机、ScorePolicy、领域事件
+│   │   ├── mapper/                # MyBatis 注解 Mapper
+│   │   ├── interceptor/           # JWT 与角色拦截器
+│   │   ├── config/                # Cache / Async / Web / Storage 等配置
+│   │   └── storage/               # 本地与 OSS 文件存储
 │   ├── src/main/resources/
-│   │   ├── db/migration/             # Flyway 迁移脚本
-│   │   │   ├── V1__init_schema.sql
-│   │   │   ├── V2__add_task_table.sql
-│   │   │   ├── V3__add_task_acceptance.sql
-│   │   │   ├── V4__add_rating_system.sql
-│   │   │   ├── V5__create_notification_table.sql
-│   │   │   └── V6__optimize_rating_table.sql
-│   │   └── application.yml           # 应用配置
+│   │   ├── db/migration/          # Flyway 迁移 V6–V12
+│   │   └── application.yml
 │   └── pom.xml
-│
-├── frontend/                         # 前端项目
+├── frontend/
+│   ├── public/images/campus/      # 自托管校园照片
 │   ├── src/
-│   │   ├── components/               # React 组件
-│   │   │   ├── ProtectedRoute.jsx    # 路由守卫
-│   │   │   ├── TodoList.jsx          # 待办列表组件
-│   │   │   ├── RatingModal.jsx       # 评价弹窗
-│   │   │   ├── RatingDetailModal.jsx # 评价详情弹窗
-│   │   │   ├── PageHeader.jsx        # 页面头部
-│   │   │   └── UserStatusBar.jsx     # 用户状态栏
-│   │   ├── pages/                    # 页面组件
-│   │   │   ├── UserAuth.jsx          # 登录/注册页
-│   │   │   ├── Dashboard.jsx         # 主页
-│   │   │   ├── TaskList.jsx          # 任务大厅
-│   │   │   ├── TaskDetail.jsx        # 任务详情
-│   │   │   ├── TaskPublisher.jsx     # 发布任务
-│   │   │   ├── Profile.jsx           # 个人中心
-│   │   │   └── MonthlyRank.jsx       # 月度排行榜
-│   │   ├── services/                 # API 服务
-│   │   │   └── api.js
-│   │   ├── utils/                    # 工具函数
-│   │   │   └── request.js            # Axios 封装
-│   │   ├── constants/                # 常量
-│   │   ├── App.jsx                   # 应用入口
-│   │   ├── main.jsx                  # 渲染入口
-│   │   └── index.css                 # 全局样式
-│   ├── public/
-│   │   └── favicon.svg
-│   ├── package.json
+│   │   ├── pages/                 # Dashboard / TaskList / TaskDetail / Admin 等
+│   │   ├── components/            # 通用组件
+│   │   ├── hooks/                 # useApi / useDebouncedValue
+│   │   └── services/api.js
 │   └── vite.config.js
-│
-└── docs/                             # 项目文档
-    ├── P0/                           # 初始阶段文档
-    └── P1/                           # 需求分析文档
+├── scripts/
+│   ├── assets/fetch-campus-images.sh   # 校园图片来源与下载
+│   └── seed/                           # 种子数据生成
+├── campus_helper.sql              # 初始化种子
+├── docker-compose.yml
+└── docs/architecture.md
 ```
 
 ---
 
-## 📡 API 文档
+## ⚙️ 配置
 
-### 认证接口
+后端配置在 `backend/src/main/resources/application.yml`，常用环境变量：
 
-| 方法 | 路径 | 说明 | 认证 |
-|------|------|------|------|
-| POST | `/api/user/register` | 用户注册 | ❌ |
-| POST | `/api/user/login` | 用户登录 | ❌ |
-
-### 用户资料接口
-
-| 方法 | 路径 | 说明 | 认证 |
-|------|------|------|------|
-| GET | `/api/user/profile/me` | 获取当前用户资料 | ✅ |
-| PUT | `/api/user/profile/update` | 更新用户资料 | ✅ |
-| POST | `/api/user/profile/upload-avatar` | 上传头像 | ✅ |
-
-### 任务接口
-
-| 方法 | 路径 | 说明 | 认证 |
-|------|------|------|------|
-| GET | `/api/task/accepter/list` | 获取任务列表（分页） | ✅ |
-| GET | `/api/task/accepter/{id}` | 获取任务详情 | ✅ |
-| POST | `/api/task/accepter/accept-task/{id}` | 接受任务 | ✅ |
-| GET | `/api/task/accepter/urgent` | 获取加急任务 | ✅ |
-| GET | `/api/task/accepter/category/{category}` | 按分类获取任务 | ✅ |
-| GET | `/api/task/accepter/search` | 搜索任务 | ✅ |
-| POST | `/api/task/publisher/publish` | 发布任务 | ✅ |
-| GET | `/api/task/publisher/my-tasks` | 获取我发布的任务 | ✅ |
-| PUT | `/api/task/publisher/update/{id}` | 更新任务 | ✅ |
-| DELETE | `/api/task/publisher/delete/{id}` | 删除任务 | ✅ |
-| POST | `/api/task/publisher/upload-images` | 批量上传图片 | ✅ |
-
-### 任务完成接口
-
-| 方法 | 路径 | 说明 | 认证 |
-|------|------|------|------|
-| GET | `/api/task/completion/todo-list` | 获取待办列表 | ✅ |
-| POST | `/api/task/completion/confirm/{id}` | 确认任务完成 | ✅ |
-| POST | `/api/task/completion/mark-completed/{id}` | 标记任务为待确认 | ✅ |
-
-### 评价接口
-
-| 方法 | 路径 | 说明 | 认证 |
-|------|------|------|------|
-| POST | `/api/task/rating/rate-accepter/{id}` | 发布人评价接单人 | ✅ |
-| POST | `/api/task/rating/rate-publisher/{id}` | 接单人评价发布人 | ✅ |
-
-### 通知接口
-
-| 方法 | 路径 | 说明 | 认证 |
-|------|------|------|------|
-| GET | `/api/notifications/unread-count` | 获取未读通知数量 | ✅ |
-| GET | `/api/notifications` | 获取通知列表 | ✅ |
-| PUT | `/api/notifications/{id}/read` | 标记通知为已读 | ✅ |
-| PUT | `/api/notifications/read-all` | 全部标记为已读 | ✅ |
-
-### 排行榜接口
-
-| 方法 | 路径 | 说明 | 认证 |
-|------|------|------|------|
-| GET | `/api/leaderboard/list` | 获取排行榜数据 | ✅ |
-| GET | `/api/leaderboard/top3` | 获取首页TOP3 | ✅ |
+| 变量 | 默认值 | 说明 |
+|------|--------|------|
+| `JWT_SECRET_KEY` | 无（必填） | JWT 签名密钥，未设置时启动失败 |
+| `MYSQL_USER` / `MYSQL_PASSWORD` | `root` / `123456` | 数据库账号 |
+| `REDIS_HOST` / `REDIS_PORT` | `localhost` / `6379` | Redis 地址 |
+| `CORS_ALLOWED_ORIGIN` | `http://localhost:5173` | 允许的前端来源 |
+| `UPLOAD_DIR` | `uploads` | 本地上传目录，经 `/media/**` 对外提供 |
+| `ALIYUN_OSS_ENDPOINT` / `ALIYUN_OSS_ACCESS_KEY_ID` / `ALIYUN_OSS_ACCESS_KEY_SECRET` / `ALIYUN_OSS_BUCKET` | 空 | 配置后启用 OSS 存储，否则使用本地磁盘 |
 
 ---
 
-## 🗄️ 数据库设计
+## 🧪 构建与验证
 
-### 核心表结构
-
-#### user (用户表)
-```sql
-- stuID (VARCHAR, PK): 学号
-- email (VARCHAR): 邮箱
-- password (VARCHAR): 密码（BCrypt加密）
-- role (VARCHAR): 角色
-```
-
-#### user_profile (用户资料表)
-```sql
-- id (BIGINT, PK): 主键
-- stu_id (VARCHAR, FK): 学号
-- nickname (VARCHAR): 昵称
-- avatar_url (VARCHAR): 头像URL
-- campus (VARCHAR): 校区
-- department (VARCHAR): 院系
-- bio (TEXT): 个人简介
-- contact_wex (VARCHAR): 联系方式
-- score (INT): 积分
-- tasks_completed (INT): 完成任务数
-```
-
-#### task (任务表)
-```sql
-- id (BIGINT, PK): 主键
-- publisher_stuID (VARCHAR, FK): 发布人学号
-- accepter_stuID (VARCHAR, FK): 接单人学号
-- title (VARCHAR): 标题
-- description (TEXT): 描述
-- category (VARCHAR): 分类
-- location (VARCHAR): 地点
-- price (VARCHAR): 报酬
-- is_urgent (TINYINT): 是否加急
-- completion_status (TINYINT): 完成状态 (0-4)
-- start_time (DATETIME): 开始时间
-- end_time (DATETIME): 结束时间
-- images (TEXT): 图片URL数组（JSON）
-- created_at (DATETIME): 创建时间
-```
-
-#### task_acceptance (接单记录表)
-```sql
-- id (BIGINT, PK): 主键
-- task_id (BIGINT, FK): 任务ID
-- accepter_stu_id (VARCHAR, FK): 接单人学号
-- status (TINYINT): 状态 (0-3)
-- accepted_at (DATETIME): 接单时间
-- completed_at (DATETIME): 完成时间
-```
-
-#### task_rating (评价表)
-```sql
-- id (BIGINT UNSIGNED, PK): 主键
-- task_id (BIGINT, FK): 任务ID
-- rater_stu_id (VARCHAR, FK): 评价人学号
-- ratee_stu_id (VARCHAR, FK): 被评价人学号
-- rater_role (VARCHAR): 评价人角色 ('publisher' 或 'accepter')
-- rating (INT): 评分 (1-10)
-- comment (TEXT): 评价内容
-- created_at (TIMESTAMP): 评价时间
-- UNIQUE KEY: (task_id, rater_stu_id)
-```
-
-#### notification (通知表)
-```sql
-- id (BIGINT UNSIGNED, PK): 主键
-- receiver_stu_id (VARCHAR, FK): 接收人学号
-- sender_stu_id (VARCHAR, FK): 发送人学号
-- type (VARCHAR): 通知类型
-- title (VARCHAR): 标题
-- content (TEXT): 内容
-- related_id (BIGINT): 关联ID
-- is_read (TINYINT): 是否已读
-- created_at (TIMESTAMP): 创建时间
-```
-
----
-
-## 🔒 安全机制
-
-### JWT 认证
-- 采用 Bearer Token 方式传递
-- Token 有效期：2小时
-- 自动刷新机制
-- 请求拦截器统一注入
-
-### 密码安全
-- BCrypt 加密存储
-- 盐值自动生成
-- 防止彩虹表攻击
-
-### CORS 配置
-- 跨域资源共享控制
-- 允许指定域名访问
-- 生产环境需调整配置
-
-### 输入验证
-- 前后端双重验证
-- SQL 注入防护（MyBatis 预编译）
-- XSS 攻击防护
-
----
-
-## 🧪 测试
-
-### 后端测试
 ```bash
-cd backend
-mvn test
-```
+# 前端生产构建
+cd frontend && npm run build
 
-### 前端测试
-```bash
-cd frontend
-npm run test
-```
+# 后端打包（跳过测试）
+mvn -q -f backend/pom.xml -DskipTests package
 
----
-
-## 📦 部署
-
-### 后端部署
-
-#### Docker 部署
-```dockerfile
-FROM openjdk:17-jdk-slim
-WORKDIR /app
-COPY target/*.jar app.jar
-EXPOSE 8080
-ENTRYPOINT ["java", "-jar", "app.jar"]
-```
-
-#### 生产环境配置
-修改 `application.yml`：
-```yaml
-server:
-  port: 8080
-  
-spring:
-  datasource:
-    url: jdbc:mysql://your-db-host:3306/campus_helper
-    username: ${DB_USERNAME}
-    password: ${DB_PASSWORD}
-    
-campushelper:
-  jwt:
-    admin-secret-key: ${JWT_SECRET_KEY}
-```
-
-### 前端部署
-
-#### 构建生产版本
-```bash
-cd frontend
-npm run build
-```
-
-生成的静态文件在 `frontend/dist` 目录，可部署到 Nginx 或其他静态服务器。
-
-#### Nginx 配置示例
-```nginx
-server {
-    listen 80;
-    server_name your-domain.com;
-    
-    root /var/www/campushelper;
-    index index.html;
-    
-    location / {
-        try_files $uri $uri/ /index.html;
-    }
-    
-    location /api {
-        proxy_pass http://localhost:8080;
-        proxy_set_header Host $host;
-        proxy_set_header X-Real-IP $remote_addr;
-    }
-}
+# 后端测试
+mvn -f backend/pom.xml test
 ```
 
 ---
 
-## 🤝 贡献指南
-
-欢迎贡献代码！请遵循以下步骤：
+## 🤝 贡献
 
 1. Fork 本仓库
-2. 创建特性分支 (`git checkout -b feature/AmazingFeature`)
-3. 提交更改 (`git commit -m 'Add some AmazingFeature'`)
-4. 推送到分支 (`git push origin feature/AmazingFeature`)
-5. 开启 Pull Request
-
-### 代码规范
-- 遵循 Java 代码规范（后端）
-- 遵循 ESLint 规范（前端）
-- 编写清晰的注释
-- 保持代码风格一致
-
-
----
-
-## 👥 团队信息
-
-**开发团队**: Gemini 
-**项目名称**: CampusHelper  
-**课程**: 软件工程与计算 II  
-**指导教师**: 67
-
----
-
-## 📞 联系方式
-
-如有问题或建议，请联系：
-- 📧 Email: campushelper@nju.edu.cn
-- 🐛 Issues: [GitLab Issues](https://gitlab.example.com/campushelper/issues)
+2. 创建特性分支（`git checkout -b feature/your-feature`）
+3. 提交更改并推送
+4. 发起 Pull Request
 
 ---
 
 <div align="center">
 
+**CampusHelper** · 软件工程与计算 II
 
 [⬆ 回到顶部](#campushelper---南京大学校园互助平台)
 
