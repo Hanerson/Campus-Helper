@@ -4,6 +4,8 @@ import lombok.Data;
 import lombok.NoArgsConstructor;
 import lombok.AllArgsConstructor;
 
+import java.math.BigDecimal;
+
 @Data
 @NoArgsConstructor
 @AllArgsConstructor
@@ -17,4 +19,5 @@ public class UserProfile {
     private String contactWex;
     private Integer score;
     private Integer tasksCompleted;
+    private BigDecimal compositeScore; // 综合得分 = 积分/10*0.3 + 完成单数
 }
