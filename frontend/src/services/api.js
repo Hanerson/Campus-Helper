@@ -108,6 +108,11 @@ export const taskAPI = {
     // 删除任务
     deleteTask: (id) => {
         return request.delete(`/task/publisher/delete/${id}`);
+    },
+
+    // 接单人撤回任务
+    withdrawTask: (taskId) => {
+        return request.post(`/task/accepter/withdraw/${taskId}`);
     }
 };
 
@@ -218,6 +223,36 @@ export const leaderboardAPI = {
     // 获取首页TOP3
     getTop3: () => {
         return request.get('/leaderboard/top3');
+    }
+};
+
+/**
+ * 统计数据相关API
+ */
+export const statsAPI = {
+    // 获取平台统计摘要
+    getStatsSummary: () => {
+        return request.get('/stats/summary');
+    }
+};
+
+/**
+ * 管理员后台相关API
+ */
+export const adminAPI = {
+    // 获取后台统计
+    stats: () => {
+        return request.get('/admin/stats');
+    },
+
+    // 获取后台任务列表
+    tasks: (params) => {
+        return request.get('/admin/tasks', { params });
+    },
+
+    // 强制下线任务
+    offline: (id) => {
+        return request.post(`/admin/tasks/${id}/offline`);
     }
 };
 
