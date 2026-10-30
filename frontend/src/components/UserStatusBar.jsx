@@ -1,9 +1,10 @@
-import React, { useState, useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { profileAPI } from '../services/api';
+import Avatar from './ui/Avatar';
 
 /**
- * 全局用户信息栏组件 - 显示在页面顶部右侧
+ * 全局用户信息栏 - 显示在页面顶部右侧
  */
 export default function UserStatusBar() {
     const navigate = useNavigate();
@@ -39,11 +40,12 @@ export default function UserStatusBar() {
             className="flex items-center gap-2 bg-white/10 backdrop-blur-xl border border-white/20 px-3 py-1.5 hover:bg-white/20 transition cursor-pointer"
         >
             {/* 头像 */}
-            <div className="w-8 h-8 rounded-full overflow-hidden border-2 border-white/50">
-                <img
-                    src={userInfo.avatarUrl || `https://api.dicebear.com/7.x/avataaars/svg?seed=${localStorage.getItem('current_stuId')}`}
-                    alt="头像"
-                    className="w-full h-full object-cover"
+            <div className="shrink-0 border border-white/40">
+                <Avatar
+                    stuId={localStorage.getItem('current_stuId') || ''}
+                    nickname={userInfo.nickname}
+                    src={userInfo.avatarUrl}
+                    size={32}
                 />
             </div>
 
