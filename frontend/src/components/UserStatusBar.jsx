@@ -1,13 +1,18 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { profileAPI } from '../services/api';
 import Avatar from './ui/Avatar';
+import { useToast } from './ui/Toast';
 
 /**
  * 全局用户信息栏 - 显示在页面顶部右侧
  */
 export default function UserStatusBar() {
     const navigate = useNavigate();
+    const toast = useToast();
+    // 用 ref 保存最新的 toast，避免把不稳定的 context 值放进请求 effect 的依赖里。
+    const toastRef = useRef(toast);
+    useEffect(() => { toastRef.current = toast; });
     const [userInfo, setUserInfo] = useState({
         nickname: '',
         avatarUrl: '',
@@ -28,6 +33,9 @@ export default function UserStatusBar() {
                 }
             } catch (err) {
                 console.error('获取用户信息失败', err);
+                toastRef.current?.error('用户信息加载失败');
+                // 失败时给出兜底昵称，避免顶部一直停在“加载中...”。
+                setUserInfo((prev) => ({ ...prev, nickname: prev.nickname || '用户' }));
             }
         };
 
