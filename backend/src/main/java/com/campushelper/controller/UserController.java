@@ -47,6 +47,7 @@ public class UserController {
         // 2. 生成JWT令牌
         Map<String, Object> claims = new HashMap<>();
         claims.put(JWTConstants.USER_ID, user.getStuID());
+        claims.put("role", user.getRole() == null ? UserRoleConstants.USER : user.getRole());
 
         String token = JwtUtil.createJWT(
                 jwtProperties.getAdminSecretKey(),
