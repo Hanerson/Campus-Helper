@@ -13,6 +13,8 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionSynchronization;
+import org.springframework.transaction.support.TransactionSynchronizationManager;
 
 import java.time.LocalDateTime;
 import java.util.HashMap;
@@ -40,7 +42,7 @@ public class TaskPublisherService {
         }
         taskPublisherMapper.insertTask(task);
         log.info("任务发布成功，任务ID: {}", task.getId());
-        taskQueryService.evictTaskCaches();
+        evictTaskCachesAfterCommit();
         return task;
     }
 
@@ -105,7 +107,7 @@ public class TaskPublisherService {
         }
         
         log.info("任务更新成功，任务ID: {}", task.getId());
-        taskQueryService.evictTaskCaches();
+        evictTaskCachesAfterCommit();
     }
 
     /**
@@ -127,6 +129,22 @@ public class TaskPublisherService {
         
         if (count > 0) {
             log.info("自动下架过期任务，共删除 {} 个任务", count);
+            evictTaskCachesAfterCommit();
+        }
+    }
+
+    /**
+     * 事务提交后再清理任务缓存，避免并发读把提交前的数据重新写入缓存
+     */
+    private void evictTaskCachesAfterCommit() {
+        if (TransactionSynchronizationManager.isSynchronizationActive()) {
+            TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
+                @Override
+                public void afterCommit() {
+                    taskQueryService.evictTaskCaches();
+                }
+            });
+        } else {
             taskQueryService.evictTaskCaches();
         }
     }

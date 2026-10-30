@@ -12,7 +12,7 @@ public class TaskDetailReader {
 
     private final TaskAccepterMapper taskAccepterMapper;
 
-    @Cacheable(cacheNames = "taskDetail", key = "#id")
+    @Cacheable(cacheNames = "taskDetail", key = "#id", unless = "#result == null")
     public Task getPublicDetail(Long id) {
         return taskAccepterMapper.getPublicById(id);
     }

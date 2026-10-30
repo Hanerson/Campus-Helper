@@ -59,7 +59,13 @@ public class TaskQueryService {
     public Task getDetail(Long id, String viewerStuId) {
         Task cached = detailReader.getPublicDetail(id);
         if (cached == null) {
-            return null;
+            // 已下架任务对发布人仍可见，其他查看者一律不可见
+            Task hidden = taskAccepterMapper.getById(id);
+            if (hidden == null || viewerStuId == null
+                    || !viewerStuId.equals(hidden.getPublisherStuId())) {
+                return null;
+            }
+            cached = hidden;
         }
         Task task = new Task();
         org.springframework.beans.BeanUtils.copyProperties(cached, task);
