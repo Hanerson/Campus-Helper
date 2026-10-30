@@ -26,6 +26,7 @@ public class TaskPublisherService {
 
     private final TaskPublisherMapper taskPublisherMapper;
     private final TaskLifecycleService lifecycleService;
+    private final TaskQueryService taskQueryService;
     private final AliyunOssUtil aliyunOssUtil;
     private final ObjectMapper objectMapper = new ObjectMapper();
 
@@ -39,6 +40,7 @@ public class TaskPublisherService {
         }
         taskPublisherMapper.insertTask(task);
         log.info("任务发布成功，任务ID: {}", task.getId());
+        taskQueryService.evictTaskCaches();
         return task;
     }
 
@@ -103,6 +105,7 @@ public class TaskPublisherService {
         }
         
         log.info("任务更新成功，任务ID: {}", task.getId());
+        taskQueryService.evictTaskCaches();
     }
 
     /**
@@ -124,6 +127,7 @@ public class TaskPublisherService {
         
         if (count > 0) {
             log.info("自动下架过期任务，共删除 {} 个任务", count);
+            taskQueryService.evictTaskCaches();
         }
     }
 
