@@ -7,6 +7,8 @@ import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
+import java.util.Locale;
+import java.util.Set;
 import java.util.UUID;
 
 /**
@@ -14,6 +16,8 @@ import java.util.UUID;
  */
 @Slf4j
 public class LocalFileStorage implements FileStorageService {
+
+    private static final Set<String> ALLOWED_EXTENSIONS = Set.of("png", "jpg", "jpeg", "gif", "webp");
 
     private final Path root;
 
@@ -29,7 +33,11 @@ public class LocalFileStorage implements FileStorageService {
     @Override
     public String upload(MultipartFile file, String folder) {
         String ext = org.springframework.util.StringUtils.getFilenameExtension(file.getOriginalFilename());
-        String name = UUID.randomUUID() + (ext == null ? "" : "." + ext);
+        String lowerExt = ext == null ? "" : ext.toLowerCase(Locale.ROOT);
+        if (!ALLOWED_EXTENSIONS.contains(lowerExt)) {
+            throw new IllegalArgumentException("只允许上传 png、jpg、jpeg、gif、webp 格式的图片");
+        }
+        String name = UUID.randomUUID() + "." + lowerExt;
         Path target = root.resolve(folder).resolve(name).normalize();
         if (!target.startsWith(root)) {
             throw new IllegalArgumentException("非法路径");

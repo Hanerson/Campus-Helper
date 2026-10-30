@@ -6,6 +6,8 @@ import com.campushelper.entity.Task;
 import com.campushelper.entity.TaskCategory;
 import com.campushelper.mapper.TaskPublisherMapper;
 import com.campushelper.storage.FileStorageService;
+import com.campushelper.storage.ImageOwnershipValidator;
+import com.campushelper.storage.MediaUrls;
 import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import lombok.RequiredArgsConstructor;
@@ -30,6 +32,7 @@ public class TaskPublisherService {
     private final TaskLifecycleService lifecycleService;
     private final TaskQueryService taskQueryService;
     private final FileStorageService fileStorageService;
+    private final ImageOwnershipValidator imageOwnershipValidator;
     private final ObjectMapper objectMapper = new ObjectMapper();
 
     /**
@@ -40,6 +43,8 @@ public class TaskPublisherService {
         if (!TaskCategory.isValid(task.getCategory())) {
             throw new IllegalArgumentException("请选择有效的任务分类");
         }
+        // 只允许认领自己上传的图片地址
+        imageOwnershipValidator.validate(task.getImages(), task.getPublisherStuId());
         taskPublisherMapper.insertTask(task);
         log.info("任务发布成功，任务ID: {}", task.getId());
         evictTaskCachesAfterCommit();
@@ -95,8 +100,11 @@ public class TaskPublisherService {
             throw new IllegalArgumentException("请选择有效的任务分类");
         }
 
+        // 只允许认领自己上传的图片地址
+        imageOwnershipValidator.validate(task.getImages(), publisherStuId);
+
         // 处理图片变更：删除被移除的旧图片
-        handleImageChanges(oldTask.getImages(), task.getImages());
+        handleImageChanges(oldTask.getImages(), task.getImages(), publisherStuId);
         
         // 确保只能更新自己的任务
         task.setPublisherStuId(publisherStuId);
@@ -150,23 +158,30 @@ public class TaskPublisherService {
     }
 
     /**
-     * 处理图片变更：对比新旧图片列表，删除被移除的图片
+     * 处理图片变更：对比新旧图片列表，删除被移除的图片。
+     * 只有当前用户自己上传的图片才会被删除，其他地址（含种子资源）静默跳过。
+     *
      * @param oldImagesJson 旧图片JSON字符串
      * @param newImagesJson 新图片JSON字符串
+     * @param ownerStuId    当前操作者学号
      */
-    private void handleImageChanges(String oldImagesJson, String newImagesJson) {
+    private void handleImageChanges(String oldImagesJson, String newImagesJson, String ownerStuId) {
         try {
             // 解析旧图片列表
             List<String> oldImages = parseImagesJson(oldImagesJson);
             // 解析新图片列表
             List<String> newImages = parseImagesJson(newImagesJson);
-            
+
             // 找出被移除的图片（在旧列表中但不在新列表中）
             for (String oldImage : oldImages) {
                 if (!newImages.contains(oldImage)) {
-                    // 删除存储中的图片
-                    fileStorageService.delete(oldImage);
-                    log.info("已删除存储中的图片: {}", oldImage);
+                    if (MediaUrls.isOwnedBy(oldImage, "tasks", ownerStuId)) {
+                        // 只删除当前用户自己上传的图片
+                        fileStorageService.delete(oldImage);
+                        log.info("已删除存储中的图片: {}", oldImage);
+                    } else {
+                        log.debug("跳过非本人上传的图片: {}", oldImage);
+                    }
                 }
             }
         } catch (Exception e) {

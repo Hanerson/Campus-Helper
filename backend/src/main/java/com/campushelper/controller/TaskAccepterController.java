@@ -4,6 +4,7 @@ import com.campushelper.common.UserContext;
 import com.campushelper.entity.Result;
 import com.campushelper.entity.Task;
 import com.campushelper.service.TaskQueryService;
+import com.campushelper.service.TaskVisibilityService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.web.bind.annotation.*;
@@ -17,6 +18,7 @@ import java.util.Map;
 public class TaskAccepterController {
 
     private final TaskQueryService taskQueryService;
+    private final TaskVisibilityService taskVisibilityService;
     private final com.campushelper.service.TaskCompletionService taskCompletionService;
 
     /**
@@ -29,6 +31,8 @@ public class TaskAccepterController {
         
         log.info("查询任务列表，页码: {}, 每页数量: {}", pageNum, pageSize);
         Map<String, Object> result = taskQueryService.getAvailableTasks(pageNum, pageSize);
+        // 缓存读取之后再脱敏，避免脱敏视图被缓存复用
+        taskVisibilityService.maskPage(result, UserContext.getCurrentId());
         return Result.success(result);
     }
 
@@ -54,6 +58,7 @@ public class TaskAccepterController {
         
         log.info("查询加急任务，页码: {}, 每页数量: {}", pageNum, pageSize);
         Map<String, Object> result = taskQueryService.getUrgentTasks(pageNum, pageSize);
+        taskVisibilityService.maskPage(result, UserContext.getCurrentId());
         return Result.success(result);
     }
 
@@ -68,6 +73,7 @@ public class TaskAccepterController {
         
         log.info("查询分类任务: {}, 页码: {}, 每页数量: {}", category, pageNum, pageSize);
         Map<String, Object> result = taskQueryService.getTasksByCategory(category, pageNum, pageSize);
+        taskVisibilityService.maskPage(result, UserContext.getCurrentId());
         return Result.success(result);
     }
 
@@ -86,6 +92,7 @@ public class TaskAccepterController {
         
         log.info("搜索任务: {}, 页码: {}, 每页数量: {}", keyword, pageNum, pageSize);
         Map<String, Object> result = taskQueryService.searchTasks(keyword.trim(), pageNum, pageSize);
+        taskVisibilityService.maskPage(result, UserContext.getCurrentId());
         return Result.success(result);
     }
 

@@ -1,6 +1,7 @@
 package com.campushelper.controller;
 
 import com.campushelper.common.UserContext;
+import com.campushelper.domain.task.exception.PermissionDeniedException;
 import com.campushelper.entity.Result;
 import com.campushelper.entity.Task;
 import com.campushelper.service.TaskPublisherService;
@@ -44,13 +45,17 @@ public class TaskPublisherController {
      */
     @GetMapping("/{id}")
     public Result<Task> getTaskDetail(@PathVariable Long id) {
-        log.info("查询任务详情，任务ID: {}", id);
+        String stuId = UserContext.getCurrentId();
+        log.info("用户 {} 查询自己发布的任务详情，任务ID: {}", stuId, id);
         Task task = taskPublisherService.getTaskById(id);
-        
+
         if (task == null) {
-            return Result.error("任务不存在");
+            return Result.error(404, "任务不存在");
         }
-        
+        if (stuId == null || !stuId.equals(task.getPublisherStuId())) {
+            throw new PermissionDeniedException("无权查看该任务");
+        }
+
         return Result.success(task);
     }
 
@@ -104,6 +109,9 @@ public class TaskPublisherController {
     @PostMapping("/upload-images")
     public Result<List<String>> uploadTaskImages(@RequestParam("files") MultipartFile[] files) {
         String stuId = UserContext.getCurrentId();
+        if (stuId == null || stuId.isBlank()) {
+            throw new IllegalArgumentException("请先登录后再上传");
+        }
         log.info("用户 {} 上传任务图片，数量: {}", stuId, files.length);
 
         // 1. 验证文件数组
@@ -139,9 +147,13 @@ public class TaskPublisherController {
             }
 
             try {
-                // 上传到文件存储
-                String imageUrl = fileStorageService.upload(file, "tasks");
+                // 上传到文件存储（按上传者隔离目录）
+                String imageUrl = fileStorageService.upload(file, "tasks/" + stuId);
                 imageUrls.add(imageUrl);
+            } catch (IllegalArgumentException e) {
+                // 扩展名等客户端问题，返回 400
+                log.warn("图片校验失败: {}", e.getMessage());
+                throw e;
             } catch (Exception e) {
                 log.error("上传图片失败: {}", file.getOriginalFilename(), e);
                 // 继续上传其他图片，不中断整个流程
