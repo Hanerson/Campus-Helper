@@ -18,7 +18,7 @@ import {
   users,
   taskTemplates,
   taskVariants,
-  ratingComments,
+  reviewComments,
 } from './data.mjs';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
@@ -154,7 +154,6 @@ if (allTaskData.length !== 50) {
 }
 
 const DEMO_STU_ID = '241250013';
-const studentIds = users.map((u) => u.stuId);
 const idsByCampus = new Map();
 for (const user of users) {
   if (!idsByCampus.has(user.campus)) idsByCampus.set(user.campus, []);
@@ -289,6 +288,9 @@ const tasks = preTasks.map((data) => {
     endAt = dayAt(randInt(2, 10), randInt(17, 22), randInt(0, 59));
   }
 
+  // 以加载时刻为 NOW()：任何发布时间都必须落在过去，避免出现“未来发布”的任务。
+  createdAt = Math.min(createdAt, BASE_MS - 5 * 60000);
+
   return {
     ...data,
     id: data.index + 1,
@@ -305,18 +307,30 @@ const tasks = preTasks.map((data) => {
   };
 });
 
+// 所有发布时间和更新时间都必须落在加载时刻之前，避免出现“未来发布”的数据。
+const PAST_LIMIT = BASE_MS - 5 * 60000;
+for (const task of tasks) {
+  if (task.createdAt > PAST_LIMIT) {
+    throw new Error(`任务 ${task.id} 的 created_at 在未来: ${task.createdAt}`);
+  }
+  if (task.updatedAt > PAST_LIMIT) {
+    throw new Error(`任务 ${task.id} 的 updated_at 在未来: ${task.updatedAt}`);
+  }
+}
+
 // ---------------------------------------------------------------------------
 // 评价：已评价任务双方互评；部分已完成任务只有发布人单方评价。
-// 文案与分数段绑定，且全量不重复。
+// 文案按任务和分数段选取，且全量不重复。
 // ---------------------------------------------------------------------------
 
 const usedComments = new Set();
 
-function commentForRating(rating) {
+function commentForRating(task, rating) {
   const band = rating >= 9 ? 'warm' : rating >= 7 ? 'positive' : rating >= 5 ? 'neutral' : 'negative';
-  const comment = ratingComments[band].find((item) => !usedComments.has(item));
+  const candidates = reviewComments[task.id - 1]?.[band] ?? [];
+  const comment = candidates.find((item) => !usedComments.has(item));
   if (!comment) {
-    throw new Error(`分数段 ${band} 的评价文案已用完（rating=${rating}）`);
+    throw new Error(`任务 ${task.id} 缺少分数段 ${band} 的可用评价文案（rating=${rating}）`);
   }
   usedComments.add(comment);
   return comment;
@@ -334,7 +348,7 @@ function makeRating(task, role, rating, at) {
     rateeStuId: isPublisher ? task.accepterStuId : task.publisherStuId,
     role,
     rating,
-    comment: commentForRating(rating),
+    comment: commentForRating(task, rating),
     createdAt: at,
   };
 }

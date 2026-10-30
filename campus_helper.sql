@@ -303,7 +303,7 @@ INSERT INTO `task` (`id`, `title`, `description`, `location`, `price`, `is_urgen
 (27,'帮忙把两箱书从宿舍搬到快递点','两箱专业书，大概各 15 公斤，从二组团 9 栋搬到三组团快递点寄走。','仙林校区二组团','15',0,'241250017','241250013',3,'其他事务',NULL,'有小推车最好，没有的话我一起搬，十分钟就能搞定。',NULL,DATE_SUB(NOW(), INTERVAL 16214 MINUTE),DATE_SUB(NOW(), INTERVAL 1340 MINUTE),DATE_SUB(NOW(), INTERVAL 16454 MINUTE),DATE_SUB(NOW(), INTERVAL 15914 MINUTE)),
 (28,'帮忙照看两小时社团摊位','周六下午社团招新，我需要去开个会，想找人帮忙看两小时摊位，发发传单。','仙林校区敬文学生活动中心','20',1,'241250003',NULL,0,'其他事务',NULL,'摊位在活动中心门口，下午两点到四点，会提前把物料交接好。',NULL,NULL,DATE_ADD(NOW(), INTERVAL 4217 MINUTE),DATE_SUB(NOW(), INTERVAL 4297 MINUTE),DATE_SUB(NOW(), INTERVAL 4297 MINUTE)),
 (29,'帮忙拍一组社团活动照片','晚上七点有一场话剧排练，需要拍 20 张左右的活动照，手机相机都行。','鼓楼校区大礼堂','30',0,'241250015',NULL,0,'其他事务',NULL,'礼堂光线有点暗，最好带个能开夜景模式的手机。',NULL,NULL,DATE_ADD(NOW(), INTERVAL 8623 MINUTE),DATE_SUB(NOW(), INTERVAL 17823 MINUTE),DATE_SUB(NOW(), INTERVAL 17823 MINUTE)),
-(30,'帮忙取一件干洗好的羽绒服','一件黑色长款羽绒服，凭小票取，送到南园 4 栋楼下。','鼓楼校区南园干洗店','6',0,'241250010',NULL,0,'其他事务',NULL,'小票在门卫阿姨那里，报我名字就行，晚上七点后送。',NULL,NULL,DATE_ADD(NOW(), INTERVAL 7259 MINUTE),DATE_ADD(NOW(), INTERVAL 47 MINUTE),DATE_ADD(NOW(), INTERVAL 47 MINUTE)),
+(30,'帮忙取一件干洗好的羽绒服','一件黑色长款羽绒服，凭小票取，送到南园 4 栋楼下。','鼓楼校区南园干洗店','6',0,'241250010',NULL,0,'其他事务',NULL,'小票在门卫阿姨那里，报我名字就行，晚上七点后送。',NULL,NULL,DATE_ADD(NOW(), INTERVAL 7259 MINUTE),DATE_SUB(NOW(), INTERVAL 5 MINUTE),DATE_SUB(NOW(), INTERVAL 5 MINUTE)),
 (31,'代取一件中通大件纸箱','一个装被子的纸箱，比较占地方，最好骑车来，送到四组团 15 栋。','仙林校区四组团快递柜','10',1,'241250009',NULL,0,'代取快递',NULL,'取件码 09-3-2210，下午六点前驿站人少。',NULL,NULL,DATE_ADD(NOW(), INTERVAL 12946 MINUTE),DATE_SUB(NOW(), INTERVAL 18945 MINUTE),DATE_SUB(NOW(), INTERVAL 18945 MINUTE)),
 (32,'帮忙从菜鸟驿站退一个快递','一个要退货的小包裹，帮忙拿到驿站寄回，运费到付，单号拍给我。','仙林校区三组团菜鸟驿站','6',0,'241250003',NULL,0,'代取快递',NULL,'包裹已经贴好退货面单，直接给工作人员就行。',NULL,NULL,DATE_ADD(NOW(), INTERVAL 14465 MINUTE),DATE_SUB(NOW(), INTERVAL 2925 MINUTE),DATE_SUB(NOW(), INTERVAL 2925 MINUTE)),
 (33,'顺路带一份鸭血粉丝汤','南园食堂二楼鸭血粉丝汤，不要辣，加一份锅巴，送到南园教学楼 305。','鼓楼校区南园食堂','8',1,'241250022',NULL,0,'代买代办',NULL,'中午十二点下课，麻烦十一点五十左右到。',NULL,NULL,DATE_ADD(NOW(), INTERVAL 12957 MINUTE),DATE_SUB(NOW(), INTERVAL 283 MINUTE),DATE_SUB(NOW(), INTERVAL 283 MINUTE)),
@@ -356,22 +356,22 @@ INSERT INTO `task_acceptance` (`task_id`, `accepter_stu_id`, `status`, `accepted
 (50,'241250013',0,DATE_SUB(NOW(), INTERVAL 1653 MINUTE),NULL,DATE_SUB(NOW(), INTERVAL 1653 MINUTE),DATE_SUB(NOW(), INTERVAL 1653 MINUTE));
 
 INSERT INTO `task_rating` (`task_id`, `rater_stu_id`, `ratee_stu_id`, `rater_role`, `rating`, `comment`, `created_at`) VALUES
-(4,'241250016','241250008','publisher',10,'很准时，东西完好，下次还找你。',DATE_SUB(NOW(), INTERVAL 15486 MINUTE)),
-(5,'241250013','241250021','publisher',6,'按约定完成了，没什么特别的。',DATE_SUB(NOW(), INTERVAL 15655 MINUTE)),
-(5,'241250021','241250013','accepter',10,'沟通特别顺畅，取件码发得也清楚。',DATE_SUB(NOW(), INTERVAL 15175 MINUTE)),
-(8,'241250024','241250008','publisher',10,'帮忙带饭还顺手把垃圾带下楼了，很贴心。',DATE_SUB(NOW(), INTERVAL 11216 MINUTE)),
-(9,'241250001','241250013','publisher',8,'整体不错，就是比约定时间晚了十分钟。',DATE_SUB(NOW(), INTERVAL 16091 MINUTE)),
-(9,'241250013','241250001','accepter',9,'送得很快，包装一点没压坏。',DATE_SUB(NOW(), INTERVAL 15671 MINUTE)),
-(12,'241250018','241250002','publisher',8,'东西没问题，沟通也顺畅，下次可以再快一点。',DATE_SUB(NOW(), INTERVAL 12972 MINUTE)),
-(13,'241250005','241250022','publisher',7,'完成得挺利索，只是取件码确认花了点时间。',DATE_SUB(NOW(), INTERVAL 6844 MINUTE)),
-(13,'241250022','241250005','accepter',10,'人很客气，交接的时候还确认了一遍。',DATE_SUB(NOW(), INTERVAL 6664 MINUTE)),
-(19,'241250013','241250011','publisher',8,'态度不错，包装稍微有点压，但不影响使用。',DATE_SUB(NOW(), INTERVAL 8954 MINUTE)),
-(40,'241250023','241250008','publisher',9,'提前到了，省了我不少时间。',DATE_SUB(NOW(), INTERVAL 8363 MINUTE)),
-(40,'241250008','241250023','accepter',10,'做事细致，易碎件也保护得很好。',DATE_SUB(NOW(), INTERVAL 8123 MINUTE)),
-(45,'241250012','241250006','publisher',6,'过程一般，时间卡得比较紧。',DATE_SUB(NOW(), INTERVAL 6073 MINUTE)),
-(45,'241250006','241250012','accepter',10,'需求理解得很准，完全不用返工。',DATE_SUB(NOW(), INTERVAL 5953 MINUTE)),
-(47,'241250018','241250010','publisher',4,'比约定时间晚了快半小时，也没有提前说明。',DATE_SUB(NOW(), INTERVAL 7067 MINUTE)),
-(47,'241250010','241250018','accepter',9,'态度很好，结束后马上就确认了。',DATE_SUB(NOW(), INTERVAL 6887 MINUTE));
+(4,'241250016','241250008','publisher',10,'牛奶一盒没少，搬上楼也没洒。',DATE_SUB(NOW(), INTERVAL 15486 MINUTE)),
+(5,'241250013','241250021','publisher',6,'包裹取到了，时间卡得比较紧。',DATE_SUB(NOW(), INTERVAL 15655 MINUTE)),
+(5,'241250021','241250013','accepter',10,'需求写得很清楚，取件码也提前发我了，很省事。',DATE_SUB(NOW(), INTERVAL 15175 MINUTE)),
+(8,'241250024','241250008','publisher',10,'材料按时交到院办，档案袋一点没折。',DATE_SUB(NOW(), INTERVAL 11216 MINUTE)),
+(9,'241250001','241250013','publisher',8,'座位留得挺好，就是桌上的书差点被收走。',DATE_SUB(NOW(), INTERVAL 16091 MINUTE)),
+(9,'241250013','241250001','accepter',9,'需求说得很清楚，时间地点都提前确认好了。',DATE_SUB(NOW(), INTERVAL 15671 MINUTE)),
+(12,'241250018','241250002','publisher',8,'讲义复印清楚了，就是有几页稍微歪了一点。',DATE_SUB(NOW(), INTERVAL 12972 MINUTE)),
+(13,'241250005','241250022','publisher',7,'照片能用了，就是清晰度比原图稍差一点。',DATE_SUB(NOW(), INTERVAL 6844 MINUTE)),
+(13,'241250022','241250005','accepter',10,'照片要求说得很清楚，素材也提前给了。',DATE_SUB(NOW(), INTERVAL 6664 MINUTE)),
+(19,'241250013','241250011','publisher',8,'风扇声音小了不少，就是拆机时划了一道小痕。',DATE_SUB(NOW(), INTERVAL 8954 MINUTE)),
+(40,'241250023','241250008','publisher',9,'headers 加对之后一次就跑通了，很利索。',DATE_SUB(NOW(), INTERVAL 8363 MINUTE)),
+(40,'241250008','241250023','accepter',10,'问题描述得很清楚，复现步骤也给了，配合很顺。',DATE_SUB(NOW(), INTERVAL 8123 MINUTE)),
+(45,'241250012','241250006','publisher',6,'东西送到了，时间卡得比较紧。',DATE_SUB(NOW(), INTERVAL 6073 MINUTE)),
+(45,'241250006','241250012','accepter',10,'取件信息给得很全，冷鲜箱位置也好找。',DATE_SUB(NOW(), INTERVAL 5953 MINUTE)),
+(47,'241250018','241250010','publisher',4,'定稿前一晚还没交，最后排版也比较乱。',DATE_SUB(NOW(), INTERVAL 7067 MINUTE)),
+(47,'241250010','241250018','accepter',9,'需求文档很清楚，素材也给得很齐。',DATE_SUB(NOW(), INTERVAL 6887 MINUTE));
 
 INSERT INTO `notification` (`receiver_stu_id`, `sender_stu_id`, `type`, `title`, `content`, `related_id`, `is_read`, `created_at`) VALUES
 ('241250012','241250006','TASK_ACCEPTED','你的任务被接单了','241250006 接下了「帮忙润色一份英文个人陈述」，可以和对方联系了。',38,0,DATE_SUB(NOW(), INTERVAL 18220 MINUTE)),
@@ -385,7 +385,7 @@ INSERT INTO `notification` (`receiver_stu_id`, `sender_stu_id`, `type`, `title`,
 ('241250017','241250013','TASK_ACCEPTED','你的任务被接单了','241250013 接下了「帮忙把两箱书从宿舍搬到快递点」，可以和对方联系了。',27,1,DATE_SUB(NOW(), INTERVAL 16213 MINUTE)),
 ('241250013','241250001','RATING_RECEIVED','收到新的评价','241250001 给了你评价
 评分: 8/10
-评价内容: 整体不错，就是比约定时间晚了十分钟。',9,1,DATE_SUB(NOW(), INTERVAL 16091 MINUTE)),
+评价内容: 座位留得挺好，就是桌上的书差点被收走。',9,1,DATE_SUB(NOW(), INTERVAL 16091 MINUTE)),
 ('241250013','241250021','TASK_DELIVERED','接单方已标记完成','「帮忙取两件拼多多小件」等待你确认完成。',5,1,DATE_SUB(NOW(), INTERVAL 15972 MINUTE)),
 ('241250021',NULL,'TASK_COMPLETED','任务已确认完成','「帮忙取两件拼多多小件」已完成，你获得 101 积分。别忘了互相评价。',5,1,DATE_SUB(NOW(), INTERVAL 15955 MINUTE)),
 ('241250017','241250013','TASK_DELIVERED','接单方已标记完成','「帮忙把两箱书从宿舍搬到快递点」等待你确认完成。',27,1,DATE_SUB(NOW(), INTERVAL 15949 MINUTE)),
@@ -394,16 +394,16 @@ INSERT INTO `notification` (`receiver_stu_id`, `sender_stu_id`, `type`, `title`,
 ('241250008',NULL,'TASK_COMPLETED','任务已确认完成','「浦口驿站取一箱牛奶」已完成，你获得 102 积分。别忘了互相评价。',4,0,DATE_SUB(NOW(), INTERVAL 15906 MINUTE)),
 ('241250001','241250013','RATING_RECEIVED','收到新的评价','241250013 给了你评价
 评分: 9/10
-评价内容: 送得很快，包装一点没压坏。',9,1,DATE_SUB(NOW(), INTERVAL 15671 MINUTE)),
+评价内容: 需求说得很清楚，时间地点都提前确认好了。',9,1,DATE_SUB(NOW(), INTERVAL 15671 MINUTE)),
 ('241250021','241250013','RATING_RECEIVED','收到新的评价','241250013 给了你评价
 评分: 6/10
-评价内容: 按约定完成了，没什么特别的。',5,1,DATE_SUB(NOW(), INTERVAL 15655 MINUTE)),
+评价内容: 包裹取到了，时间卡得比较紧。',5,1,DATE_SUB(NOW(), INTERVAL 15655 MINUTE)),
 ('241250008','241250016','RATING_RECEIVED','收到新的评价','241250016 给了你评价
 评分: 10/10
-评价内容: 很准时，东西完好，下次还找你。',4,0,DATE_SUB(NOW(), INTERVAL 15486 MINUTE)),
+评价内容: 牛奶一盒没少，搬上楼也没洒。',4,0,DATE_SUB(NOW(), INTERVAL 15486 MINUTE)),
 ('241250013','241250021','RATING_RECEIVED','收到新的评价','241250021 给了你评价
 评分: 10/10
-评价内容: 沟通特别顺畅，取件码发得也清楚。',5,1,DATE_SUB(NOW(), INTERVAL 15175 MINUTE)),
+评价内容: 需求写得很清楚，取件码也提前发我了，很省事。',5,1,DATE_SUB(NOW(), INTERVAL 15175 MINUTE)),
 ('241250023','241250011','TASK_ACCEPTED','你的任务被接单了','241250011 接下了「一起准备数学建模国赛」，可以和对方联系了。',26,0,DATE_SUB(NOW(), INTERVAL 14205 MINUTE)),
 ('241250017','241250013','TASK_ACCEPTED','你的任务被接单了','241250013 接下了「代买一杯冰美式和一份三明治」，可以和对方联系了。',10,0,DATE_SUB(NOW(), INTERVAL 14157 MINUTE)),
 ('241250018','241250002','TASK_ACCEPTED','你的任务被接单了','241250002 接下了「复印一份 60 页课程讲义」，可以和对方联系了。',12,0,DATE_SUB(NOW(), INTERVAL 13991 MINUTE)),
@@ -411,7 +411,7 @@ INSERT INTO `notification` (`receiver_stu_id`, `sender_stu_id`, `type`, `title`,
 ('241250002',NULL,'TASK_COMPLETED','任务已确认完成','「复印一份 60 页课程讲义」已完成，你获得 101 积分。别忘了互相评价。',12,0,DATE_SUB(NOW(), INTERVAL 13812 MINUTE)),
 ('241250002','241250018','RATING_RECEIVED','收到新的评价','241250018 给了你评价
 评分: 8/10
-评价内容: 东西没问题，沟通也顺畅，下次可以再快一点。',12,0,DATE_SUB(NOW(), INTERVAL 12972 MINUTE)),
+评价内容: 讲义复印清楚了，就是有几页稍微歪了一点。',12,0,DATE_SUB(NOW(), INTERVAL 12972 MINUTE)),
 ('241250014','241250007','TASK_ACCEPTED','你的任务被接单了','241250007 接下了「帮忙打印 12 份社团招新表」，可以和对方联系了。',35,1,DATE_SUB(NOW(), INTERVAL 12742 MINUTE)),
 ('241250014','241250007','TASK_DELIVERED','接单方已标记完成','「帮忙打印 12 份社团招新表」等待你确认完成。',35,1,DATE_SUB(NOW(), INTERVAL 12579 MINUTE)),
 ('241250007',NULL,'TASK_COMPLETED','任务已确认完成','「帮忙打印 12 份社团招新表」已完成，你获得 101 积分。别忘了互相评价。',35,1,DATE_SUB(NOW(), INTERVAL 12563 MINUTE)),
@@ -421,7 +421,7 @@ INSERT INTO `notification` (`receiver_stu_id`, `sender_stu_id`, `type`, `title`,
 ('241250008',NULL,'TASK_COMPLETED','任务已确认完成','「代交一份纸质实习材料到院办」已完成，你获得 133 积分。别忘了互相评价。',8,0,DATE_SUB(NOW(), INTERVAL 11456 MINUTE)),
 ('241250008','241250024','RATING_RECEIVED','收到新的评价','241250024 给了你评价
 评分: 10/10
-评价内容: 帮忙带饭还顺手把垃圾带下楼了，很贴心。',8,0,DATE_SUB(NOW(), INTERVAL 11216 MINUTE)),
+评价内容: 材料按时交到院办，档案袋一点没折。',8,0,DATE_SUB(NOW(), INTERVAL 11216 MINUTE)),
 ('241250009','241250003','TASK_ACCEPTED','你的任务被接单了','241250003 接下了「帮忙把自行车搬到修车铺」，可以和对方联系了。',43,1,DATE_SUB(NOW(), INTERVAL 10704 MINUTE)),
 ('241250013','241250011','TASK_ACCEPTED','你的任务被接单了','241250011 接下了「笔记本风扇异响帮忙清灰」，可以和对方联系了。',19,1,DATE_SUB(NOW(), INTERVAL 10633 MINUTE)),
 ('241250017','241250024','TASK_ACCEPTED','你的任务被接单了','241250024 接下了「找同学一起晨跑打卡」，可以和对方联系了。',42,0,DATE_SUB(NOW(), INTERVAL 10608 MINUTE)),
@@ -434,7 +434,7 @@ INSERT INTO `notification` (`receiver_stu_id`, `sender_stu_id`, `type`, `title`,
 ('241250018','241250010','TASK_ACCEPTED','你的任务被接单了','241250010 接下了「帮忙给社团海报排版」，可以和对方联系了。',47,1,DATE_SUB(NOW(), INTERVAL 8985 MINUTE)),
 ('241250011','241250013','RATING_RECEIVED','收到新的评价','241250013 给了你评价
 评分: 8/10
-评价内容: 态度不错，包装稍微有点压，但不影响使用。',19,1,DATE_SUB(NOW(), INTERVAL 8954 MINUTE)),
+评价内容: 风扇声音小了不少，就是拆机时划了一道小痕。',19,1,DATE_SUB(NOW(), INTERVAL 8954 MINUTE)),
 ('241250023','241250008','TASK_DELIVERED','接单方已标记完成','「帮忙调试一段 Python 爬虫」等待你确认完成。',40,1,DATE_SUB(NOW(), INTERVAL 8935 MINUTE)),
 ('241250008',NULL,'TASK_COMPLETED','任务已确认完成','「帮忙调试一段 Python 爬虫」已完成，你获得 136 积分。别忘了互相评价。',40,0,DATE_SUB(NOW(), INTERVAL 8903 MINUTE)),
 ('241250009','241250005','TASK_ACCEPTED','你的任务被接单了','241250005 接下了「帮忙整理 30 份问卷数据」，可以和对方联系了。',46,0,DATE_SUB(NOW(), INTERVAL 8898 MINUTE)),
@@ -442,12 +442,12 @@ INSERT INTO `notification` (`receiver_stu_id`, `sender_stu_id`, `type`, `title`,
 ('241250009','241250005','TASK_DELIVERED','接单方已标记完成','「帮忙整理 30 份问卷数据」等待你确认完成。',46,1,DATE_SUB(NOW(), INTERVAL 8373 MINUTE)),
 ('241250008','241250023','RATING_RECEIVED','收到新的评价','241250023 给了你评价
 评分: 9/10
-评价内容: 提前到了，省了我不少时间。',40,0,DATE_SUB(NOW(), INTERVAL 8363 MINUTE)),
+评价内容: headers 加对之后一次就跑通了，很利索。',40,0,DATE_SUB(NOW(), INTERVAL 8363 MINUTE)),
 ('241250005',NULL,'TASK_COMPLETED','任务已确认完成','「帮忙整理 30 份问卷数据」已完成，你获得 105 积分。别忘了互相评价。',46,0,DATE_SUB(NOW(), INTERVAL 8361 MINUTE)),
 ('241250006','241250022','TASK_ACCEPTED','你的任务被接单了','241250022 接下了「帮忙打印并盖章一份在读证明」，可以和对方联系了。',14,0,DATE_SUB(NOW(), INTERVAL 8334 MINUTE)),
 ('241250023','241250008','RATING_RECEIVED','收到新的评价','241250008 给了你评价
 评分: 10/10
-评价内容: 做事细致，易碎件也保护得很好。',40,0,DATE_SUB(NOW(), INTERVAL 8123 MINUTE)),
+评价内容: 问题描述得很清楚，复现步骤也给了，配合很顺。',40,0,DATE_SUB(NOW(), INTERVAL 8123 MINUTE)),
 ('241250005','241250022','TASK_ACCEPTED','你的任务被接单了','241250022 接下了「彩打三张 6 寸证件照排版」，可以和对方联系了。',13,1,DATE_SUB(NOW(), INTERVAL 8044 MINUTE)),
 ('241250018','241250010','TASK_DELIVERED','接单方已标记完成','「帮忙给社团海报排版」等待你确认完成。',47,1,DATE_SUB(NOW(), INTERVAL 7746 MINUTE)),
 ('241250010',NULL,'TASK_COMPLETED','任务已确认完成','「帮忙给社团海报排版」已完成，你获得 107 积分。别忘了互相评价。',47,1,DATE_SUB(NOW(), INTERVAL 7727 MINUTE)),
@@ -458,25 +458,25 @@ INSERT INTO `notification` (`receiver_stu_id`, `sender_stu_id`, `type`, `title`,
 ('241250012','241250006','TASK_ACCEPTED','你的任务被接单了','241250006 接下了「代取一件顺丰冷鲜包裹」，可以和对方联系了。',45,1,DATE_SUB(NOW(), INTERVAL 7331 MINUTE)),
 ('241250010','241250018','RATING_RECEIVED','收到新的评价','241250018 给了你评价
 评分: 4/10
-评价内容: 比约定时间晚了快半小时，也没有提前说明。',47,1,DATE_SUB(NOW(), INTERVAL 7067 MINUTE)),
+评价内容: 定稿前一晚还没交，最后排版也比较乱。',47,1,DATE_SUB(NOW(), INTERVAL 7067 MINUTE)),
 ('241250018','241250010','RATING_RECEIVED','收到新的评价','241250010 给了你评价
 评分: 9/10
-评价内容: 态度很好，结束后马上就确认了。',47,1,DATE_SUB(NOW(), INTERVAL 6887 MINUTE)),
+评价内容: 需求文档很清楚，素材也给得很齐。',47,1,DATE_SUB(NOW(), INTERVAL 6887 MINUTE)),
 ('241250022','241250005','RATING_RECEIVED','收到新的评价','241250005 给了你评价
 评分: 7/10
-评价内容: 完成得挺利索，只是取件码确认花了点时间。',13,1,DATE_SUB(NOW(), INTERVAL 6844 MINUTE)),
+评价内容: 照片能用了，就是清晰度比原图稍差一点。',13,1,DATE_SUB(NOW(), INTERVAL 6844 MINUTE)),
 ('241250005','241250022','RATING_RECEIVED','收到新的评价','241250022 给了你评价
 评分: 10/10
-评价内容: 人很客气，交接的时候还确认了一遍。',13,1,DATE_SUB(NOW(), INTERVAL 6664 MINUTE)),
+评价内容: 照片要求说得很清楚，素材也提前给了。',13,1,DATE_SUB(NOW(), INTERVAL 6664 MINUTE)),
 ('241250012','241250006','TASK_DELIVERED','接单方已标记完成','「代取一件顺丰冷鲜包裹」等待你确认完成。',45,1,DATE_SUB(NOW(), INTERVAL 6391 MINUTE)),
 ('241250006',NULL,'TASK_COMPLETED','任务已确认完成','「代取一件顺丰冷鲜包裹」已完成，你获得 132 积分。别忘了互相评价。',45,1,DATE_SUB(NOW(), INTERVAL 6373 MINUTE)),
 ('241250006','241250012','RATING_RECEIVED','收到新的评价','241250012 给了你评价
 评分: 6/10
-评价内容: 过程一般，时间卡得比较紧。',45,1,DATE_SUB(NOW(), INTERVAL 6073 MINUTE)),
+评价内容: 东西送到了，时间卡得比较紧。',45,1,DATE_SUB(NOW(), INTERVAL 6073 MINUTE)),
 ('241250013','241250019','TASK_ACCEPTED','你的任务被接单了','241250019 接下了「帮忙去教育超市买两节 7 号电池」，可以和对方联系了。',7,1,DATE_SUB(NOW(), INTERVAL 6057 MINUTE)),
 ('241250012','241250006','RATING_RECEIVED','收到新的评价','241250006 给了你评价
 评分: 10/10
-评价内容: 需求理解得很准，完全不用返工。',45,1,DATE_SUB(NOW(), INTERVAL 5953 MINUTE)),
+评价内容: 取件信息给得很全，冷鲜箱位置也好找。',45,1,DATE_SUB(NOW(), INTERVAL 5953 MINUTE)),
 ('241250015','241250006','TASK_ACCEPTED','你的任务被接单了','241250006 接下了「找一位队友补位英语演讲比赛」，可以和对方联系了。',41,1,DATE_SUB(NOW(), INTERVAL 5005 MINUTE)),
 ('241250012','241250011','TASK_ACCEPTED','你的任务被接单了','241250011 接下了「北园快递收发室代取顺丰文件袋」，可以和对方联系了。',3,1,DATE_SUB(NOW(), INTERVAL 3200 MINUTE)),
 ('241250011','241250013','TASK_ACCEPTED','你的任务被接单了','241250013 接下了「从一食堂带一份黄焖鸡米饭」，可以和对方联系了。',6,0,DATE_SUB(NOW(), INTERVAL 3002 MINUTE)),
