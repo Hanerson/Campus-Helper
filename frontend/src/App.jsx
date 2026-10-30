@@ -6,7 +6,9 @@ import TaskDetail from './pages/TaskDetail.jsx';
 import Profile from './pages/Profile.jsx';
 import TaskPublisher from './pages/TaskPublisher.jsx';
 import MonthlyRank from './pages/MonthlyRank.jsx';
+import Admin from './pages/Admin.jsx';
 import ProtectedRoute from './components/ProtectedRoute';
+import AdminRoute from './components/AdminRoute';
 import TodoList from './components/TodoList';
 import { ToastProvider } from './components/ui/Toast';
 
@@ -80,6 +82,17 @@ const RootRouter = () => {
                 }
             />
 
+            <Route
+                path="/admin"
+                element={
+                    <ProtectedRoute>
+                        <AdminRoute>
+                            <Admin />
+                        </AdminRoute>
+                    </ProtectedRoute>
+                }
+            />
+
             <Route path="*" element={<div className="flex items-center justify-center h-screen">404 - 页面不存在</div>} />
         </Routes>
     );
@@ -89,7 +102,7 @@ export default function App() {
     return (
         <ToastProvider>
             <BrowserRouter>
-                <div className="min-h-screen bg-white">
+                <div className="min-h-screen bg-canvas">
                     <RootRouter />
                     <TodoList />
                 </div>
