@@ -125,11 +125,13 @@ public class TaskPublisherController {
         }
 
         List<String> imageUrls = new ArrayList<>();
+        int skipped = 0;
 
-        // 3. 逐个上传到阿里云OSS
+        // 3. 逐个上传到文件存储，单个文件失败不影响同批次其他文件
         for (MultipartFile file : files) {
             // 验证文件是否为空
             if (file.isEmpty()) {
+                skipped++;
                 continue;
             }
 
@@ -137,12 +139,14 @@ public class TaskPublisherController {
             String contentType = file.getContentType();
             if (contentType == null || !contentType.startsWith("image/")) {
                 log.warn("跳过非图片文件: {}", file.getOriginalFilename());
+                skipped++;
                 continue;
             }
 
             // 验证文件大小（限制5MB）
             if (file.getSize() > 5 * 1024 * 1024) {
                 log.warn("跳过超过5MB的文件: {}", file.getOriginalFilename());
+                skipped++;
                 continue;
             }
 
@@ -151,11 +155,12 @@ public class TaskPublisherController {
                 String imageUrl = fileStorageService.upload(file, "tasks/" + stuId);
                 imageUrls.add(imageUrl);
             } catch (IllegalArgumentException e) {
-                // 扩展名等客户端问题，返回 400
-                log.warn("图片校验失败: {}", e.getMessage());
-                throw e;
+                // 扩展名等客户端问题：只跳过该文件，保留同批次已成功的上传
+                log.warn("已跳过不支持的文件 {}: {}", file.getOriginalFilename(), e.getMessage());
+                skipped++;
             } catch (Exception e) {
                 log.error("上传图片失败: {}", file.getOriginalFilename(), e);
+                skipped++;
                 // 继续上传其他图片，不中断整个流程
             }
         }
@@ -165,7 +170,11 @@ public class TaskPublisherController {
             return Result.error("所有图片上传失败");
         }
 
-        log.info("成功上传 {} 张图片", imageUrls.size());
-        return Result.success(imageUrls);
+        log.info("成功上传 {} 张图片，跳过 {} 张", imageUrls.size(), skipped);
+        Result<List<String>> response = Result.success(imageUrls);
+        if (skipped > 0) {
+            response.setMsg("操作成功，已跳过 " + skipped + " 个不支持的文件");
+        }
+        return response;
     }
 }

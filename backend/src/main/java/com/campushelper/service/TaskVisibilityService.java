@@ -5,6 +5,7 @@ import org.springframework.beans.BeanUtils;
 import org.springframework.stereotype.Service;
 
 import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 
@@ -18,7 +19,8 @@ import java.util.Map;
 public class TaskVisibilityService {
 
     /**
-     * 对分页结果中的任务列表做脱敏，返回同一个 Map（列表已替换为脱敏副本）。
+     * 对分页结果中的任务列表做脱敏，返回新的 Map（响应结构保持不变）。
+     * 不修改传入的 Map，避免缓存返回的对象被就地改写。
      *
      * @param page         分页结果
      * @param viewerStuId  当前查看者学号
@@ -28,6 +30,7 @@ public class TaskVisibilityService {
         if (page == null) {
             return null;
         }
+        Map<String, Object> maskedPage = new LinkedHashMap<>(page);
         Object raw = page.get("list");
         if (raw instanceof List<?> list) {
             List<Task> masked = new ArrayList<>(list.size());
@@ -36,9 +39,9 @@ public class TaskVisibilityService {
                     masked.add(maskTask(task, viewerStuId));
                 }
             }
-            page.put("list", masked);
+            maskedPage.put("list", masked);
         }
-        return page;
+        return maskedPage;
     }
 
     /**
