@@ -74,7 +74,6 @@ WHERE id = #{taskId} AND version = #{expectedVersion} AND completion_status = 0
 | `taskSearch` | 60 秒 | `TaskQueryService.searchTasks` |
 | `taskDetail` | 5 分钟 | `TaskDetailReader.getPublicDetail` |
 | `leaderboard` | 5 分钟 | `LeaderboardService.getLeaderboard` / `getTop3ForHome` |
-| `profile` | 2 分钟 | 个人资料读取路径 |
 
 设计要点：
 
@@ -86,7 +85,7 @@ WHERE id = #{taskId} AND version = #{expectedVersion} AND completion_status = 0
 
 ## 5. 数据库索引
 
-索引由 Flyway 迁移建立，定义如下（以迁移文件为准）：
+大部分索引由 Flyway 迁移建立，`uk_task_accepter` 来自初始化脚本 `campus_helper.sql`。定义如下：
 
 | 索引 | 定义 | 迁移 | 服务的查询 |
 |------|------|------|-----------|
@@ -94,7 +93,7 @@ WHERE id = #{taskId} AND version = #{expectedVersion} AND completion_status = 0
 | `idx_task_category` | `(category, completion_status, created_at)` | V7 | 分类列表：`category = ? AND completion_status = 0` |
 | `idx_task_urgent` | `(is_urgent, completion_status, created_at)` | V7 | 加急列表：`is_urgent = 1 AND completion_status = 0` |
 | `idx_task_accepter` | `(accepter_stuID, completion_status)` | V7 | 接单人待办与我接的任务 |
-| `uk_task_accepter` | `(task_id, accepter_stu_id)` 唯一 | 建表 / V3 | 接单记录去重与 `INSERT ... ON DUPLICATE KEY UPDATE` |
+| `uk_task_accepter` | `(task_id, accepter_stu_id)` 唯一 | `campus_helper.sql` 第 104 行 | 接单记录去重与 `INSERT ... ON DUPLICATE KEY UPDATE` |
 | `idx_profile_composite` | `(composite_score DESC)` | V8 | 综合排行榜 |
 | `idx_profile_score` | `(score DESC)` | V8 | 积分排行榜 |
 | `idx_profile_tasks` | `(tasks_completed DESC)` | V8 | 接单数量排行榜 |
@@ -127,11 +126,7 @@ composite_score DECIMAL(10,2)
 
 - 线程池：`config/AsyncConfig.java` 定义 `campusAsyncExecutor`，核心线程 4、最大线程 8、队列 200、拒绝策略 `CallerRunsPolicy`、线程名前缀 `campus-async-`、优雅关闭等待 30 秒。
 - 通知：`service/event/NotificationListener.java` 用 `@Async("campusAsyncExecutor")` + `@TransactionalEventListener(phase = AFTER_COMMIT)` 处理接单、撤回、标记完成、确认完成和评价事件。
-- 积分：`service/event/PointsListener.java` 同样组合注解，调用 `PointsService.award`。积分规则见 `domain/task/ScorePolicy.java`：
-  - 确认完成：接单人获得 `100 + floor(price * 3 / 10)`，加急再 +30。
-  - 发布人评价接单人：`floor((price * 5 + 加急 ? 30 : 0) * (rating - 5) * 0.1)`，评分低于 5 时为负。
-  - 接单人评价发布人：评分 ≥ 7 得 30 分，否则 0。
-  - 非数字报酬（如“免费”）按 0 计算。
+- 积分：`service/event/PointsListener.java` 同样组合注解，调用 `PointsService.award`。积分规则统一由 `domain/task/ScorePolicy.java` 实现，具体公式见 [`README.md` 的核心规则](../README.md#-核心规则)。
 - 幂等：`PointsLedgerMapper.insert` 使用 `INSERT IGNORE INTO points_ledger (stu_id, task_id, reason, amount)`，由 `uk_points_ledger (task_id, stu_id, reason)` 保证重复事件不会重复加分；只有插入成功（影响行数为 1）才执行 `applyScore`。`applyScore` 用 `GREATEST(score + ?, 0)` 防止积分变成负数。
 
 ## 8. 如何衡量三项定量说法

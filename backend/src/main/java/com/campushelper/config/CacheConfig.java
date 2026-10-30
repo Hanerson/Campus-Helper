@@ -45,8 +45,7 @@ public class CacheConfig implements org.springframework.cache.annotation.Caching
                 "taskList", base,
                 "taskCategory", base,
                 "taskDetail", base,
-                "leaderboard", base,
-                "profile", base.entryTtl(Duration.ofMinutes(2))
+                "leaderboard", base
         );
 
         return RedisCacheManager.builder(factory)

@@ -578,7 +578,7 @@ const taskRows = tasks.map((task) => [
   task.accepterStuId,
   task.status,
   task.category,
-  null,
+  `微信：nju_${task.publisherStuId.slice(-4)}`,
   task.detail,
   imagesForTask(task),
   sqlTime(task.startAt),

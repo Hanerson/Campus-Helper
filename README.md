@@ -33,9 +33,9 @@ CampusHelper 是面向南京大学学生的校园互助平台。同学可以发�
 
 ### 任务管理
 - 发布任务，支持最多 9 张图片（单张不超过 5 MB），图片默认存本地磁盘，配置 OSS 后可切换
-- 任务大厅按分类浏览、关键词搜索、加急筛选
+- 任务大厅按分类浏览、关键词搜索，并显示加急任务标识
 - 服务端分页；前端任务列表提供 300 ms 防抖搜索、分类筛选和当前页排序（最新发布 / 报酬最高 / 截止最近）
-- 发布人可编辑、删除、撤销自己的任务；接单人可撤回接单
+- 发布人可编辑、撤销自己的任务（`DELETE /task/publisher/delete/{id}` 是撤销接口的历史路径）；接单人可撤回接单
 
 ### 互助流程
 - 接单使用乐观锁条件更新，避免同一任务被重复接单
@@ -60,7 +60,7 @@ CampusHelper 是面向南京大学学生的校园互助平台。同学可以发�
 
 ### 数据与安全
 - MySQL 持久化，Flyway 管理迁移（`V6`–`V12`）
-- Redis 缓存任务列表、分类、搜索、详情、排行榜和个人资料
+- Redis 缓存任务列表、分类、搜索、详情和排行榜
 - 任务详情与列表中的 `contactInfo` 仅对发布人或接单人可见
 - 已撤销任务仅发布人可见
 
@@ -114,7 +114,7 @@ CampusHelper 是面向南京大学学生的校园互助平台。同学可以发�
 ### 前置要求
 
 - JDK 17+
-- Node.js 18+
+- Node.js 20.19+ 或 22.12+（Vite 8 要求）
 - Docker（用于 MySQL 8.4 与 Redis 7）
 - Maven 3.6+
 
@@ -135,8 +135,8 @@ docker compose up -d
 `JwtProperties` 要求必须提供 `JWT_SECRET_KEY`，否则启动失败。在仓库根目录执行：
 
 ```bash
-JWT_SECRET_KEY=dev-only-campushelper-secret-key-please-change-32 \
-  mvn -q -f backend/pom.xml spring-boot:run
+export JWT_SECRET_KEY="$(openssl rand -base64 32)"
+mvn -q -f backend/pom.xml spring-boot:run
 ```
 
 后端监听 `http://localhost:8080`，Flyway 会自动应用迁移。默认连接 `localhost:3306`（`root` / `123456`）与 `localhost:6379`，可通过环境变量覆盖（见[配置](#-配置)）。
