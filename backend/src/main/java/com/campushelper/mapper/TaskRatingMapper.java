@@ -38,10 +38,12 @@ public interface TaskRatingMapper {
     boolean existsByTaskIdAndType(@Param("taskId") Long taskId, @Param("ratingType") String ratingType);
 
     /**
-     * 统计任务已评价的角色数量（用于判断双方是否都完成评价）
+     * 统计任务已评价的角色数量（用于判断双方是否都完成评价）。
+     * 使用加锁读，让并发评价的另一方在提交后能看到本事务写入的评价记录，
+     * 避免双方各自只看到自己的评价而都未能将任务推进到已评价。
      * @param taskId 任务ID
      * @return 不同评价角色的数量
      */
-    @Select("SELECT COUNT(DISTINCT rater_role) FROM task_rating WHERE task_id = #{taskId}")
+    @Select("SELECT COUNT(DISTINCT rater_role) FROM task_rating WHERE task_id = #{taskId} FOR UPDATE")
     int countRaterRoles(@Param("taskId") Long taskId);
 }

@@ -193,6 +193,16 @@ public interface TaskAcceptanceMapper {
                                @Param("status") int status);
 
     /**
+     * 幂等标记任务为已评价：仅当任务处于已完成或已评价状态时生效，
+     * 不依赖客户端携带的版本号，重复执行不会失败
+     * @param taskId 任务ID
+     * @return 影响行数
+     */
+    @Update("UPDATE task SET completion_status = 4, version = version + 1 " +
+            "WHERE id = #{taskId} AND completion_status IN (3, 4)")
+    int markRated(@Param("taskId") Long taskId);
+
+    /**
      * 写入或重置接单记录（同一任务同一接单人仅保留一条）
      * @param taskId 任务ID
      * @param stuId 接单人学号

@@ -55,7 +55,7 @@ public class TaskLifecycleService {
         if (rows == 0) {
             throw new TaskConflictException("任务状态已变化，请刷新后重试");
         }
-        acceptanceMapper.updateAcceptanceStatus(taskId, actorStuId, AcceptanceState.CANCELLED.code());
+        requireAcceptanceUpdated(acceptanceMapper.updateAcceptanceStatus(taskId, actorStuId, AcceptanceState.CANCELLED.code()));
         events.publishEvent(new TaskWithdrawnEvent(taskId, task.getTitle(), task.getPublisherStuId(), actorStuId));
         return taskMapper.getById(taskId);
     }
@@ -70,7 +70,7 @@ public class TaskLifecycleService {
             throw new PermissionDeniedException("只有接单人才能标记完成");
         }
         transition(task, state, next);
-        acceptanceMapper.updateAcceptanceStatus(taskId, actorStuId, AcceptanceState.PENDING_CONFIRM.code());
+        requireAcceptanceUpdated(acceptanceMapper.updateAcceptanceStatus(taskId, actorStuId, AcceptanceState.PENDING_CONFIRM.code()));
         events.publishEvent(new TaskDeliveredEvent(taskId, task.getTitle(), task.getPublisherStuId(), actorStuId));
         return taskMapper.getById(taskId);
     }
@@ -86,7 +86,7 @@ public class TaskLifecycleService {
         }
         transition(task, state, next);
         String accepterStuId = task.getAccepterStuId();
-        acceptanceMapper.updateAcceptanceStatus(taskId, accepterStuId, AcceptanceState.COMPLETED.code());
+        requireAcceptanceUpdated(acceptanceMapper.updateAcceptanceStatus(taskId, accepterStuId, AcceptanceState.COMPLETED.code()));
 
         int score = ScorePolicy.onConfirm(task);
         TaskCompletedEvent event = new TaskCompletedEvent(taskId, task.getTitle(), accepterStuId, score);
@@ -147,9 +147,10 @@ public class TaskLifecycleService {
         ratingRow.setComment(comment);
         ratingMapper.insert(ratingRow);
         if (ratingMapper.countRaterRoles(task.getId()) == 2) {
-            transition(task, TaskState.COMPLETED, TaskState.RATED);
-            acceptanceMapper.updateAcceptanceStatus(task.getId(), task.getAccepterStuId(),
-                    AcceptanceState.RATED.code());
+            // 幂等推进：不依赖事务开始时读到的版本，任务已是已评价时影响行数为 0 也视为成功
+            acceptanceMapper.markRated(task.getId());
+            requireAcceptanceUpdated(acceptanceMapper.updateAcceptanceStatus(task.getId(), task.getAccepterStuId(),
+                    AcceptanceState.RATED.code()));
         }
         events.publishEvent(new TaskRatedEvent(task.getId(), task.getTitle(), rater, ratee, role, rating, comment, score));
     }
@@ -158,6 +159,12 @@ public class TaskLifecycleService {
         int rows = acceptanceMapper.transitionStatus(task.getId(), task.getVersion(), from.code(), to.code());
         if (rows == 0) {
             throw new TaskConflictException("任务状态已变化，请刷新后重试");
+        }
+    }
+
+    private void requireAcceptanceUpdated(int rows) {
+        if (rows == 0) {
+            throw new TaskConflictException("接单状态已变化，请刷新后重试");
         }
     }
 
