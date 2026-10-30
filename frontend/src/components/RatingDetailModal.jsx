@@ -1,89 +1,66 @@
-import React from 'react';
-import { X, Star } from 'lucide-react';
+import { Star } from 'lucide-react';
+import Dialog from './ui/Dialog';
+import { formatDateTime } from '../utils/format';
+
+// 只从评价类通知里读取评分；读不到就返回 null，不凭空补齐。
+const parseRating = (content) => {
+    if (!content) return null;
+    const match = String(content).match(/评分[：:]\s*(\d{1,2})/);
+    if (!match) return null;
+    const value = Number(match[1]);
+    return value >= 1 && value <= 10 ? value : null;
+};
 
 /**
- * 评价详情弹窗
+ * 通知详情弹窗。评价类通知展示评分，其余通知只展示标题、内容与时间。
  */
 export default function RatingDetailModal({ visible, notification, onClose }) {
     if (!visible || !notification) return null;
 
-    // 解析通知内容
-    const parseContent = (content) => {
-        const lines = content.split('\n');
-        const ratingLine = lines.find(line => line.includes('评分:'));
-        const commentLine = lines.find(line => line.includes('评价内容:'));
-        
-        const rating = ratingLine ? parseInt(ratingLine.match(/\d+/)?.[0] || '0') : 0;
-        const comment = commentLine ? commentLine.replace('评价内容: ', '') : '';
-        
-        return { rating, comment };
-    };
-
-    const { rating, comment } = parseContent(notification.content);
+    const isRating = notification.type === 'RATING_RECEIVED';
+    const rating = isRating ? parseRating(notification.content) : null;
 
     return (
-        <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-[100]">
-            <div className="bg-white rounded-lg shadow-xl w-full max-w-md mx-4">
-                {/* 标题栏 */}
-                <div className="flex items-center justify-between px-6 py-4 border-b">
-                    <h3 className="text-lg font-bold text-gray-800">评价详情</h3>
-                    <button
-                        onClick={onClose}
-                        className="text-gray-400 hover:text-gray-600 transition cursor-pointer"
-                    >
-                        <X size={20} />
-                    </button>
-                </div>
+        <Dialog
+            open
+            title={rating != null ? '评价详情' : '通知详情'}
+            cancelText="关闭"
+            onCancel={onClose}
+        >
+            <div className="space-y-4">
+                <div className="text-sm font-bold text-ink">{notification.title}</div>
 
-                {/* 内容区域 */}
-                <div className="px-6 py-6">
-                    {/* 评价人信息 */}
-                    <div className="mb-4">
-                        <div className="text-sm text-gray-500 mb-1">评价人</div>
-                        <div className="font-medium">{notification.senderStuId}</div>
-                    </div>
-
-                    {/* 评分 */}
-                    <div className="mb-4">
-                        <div className="text-sm text-gray-500 mb-2">评分</div>
+                {rating != null && (
+                    <div>
+                        <div className="text-sm text-muted mb-2">评分</div>
                         <div className="flex items-center gap-2">
                             <div className="flex items-center">
-                                {[...Array(10)].map((_, index) => (
+                                {Array.from({ length: 10 }, (_, index) => (
                                     <Star
                                         key={index}
-                                        size={20}
-                                        className={index < rating ? 'text-yellow-400 fill-current' : 'text-gray-300'}
+                                        size={18}
+                                        className={index < rating ? 'text-amber-400 fill-current' : 'text-gray-300'}
                                     />
                                 ))}
                             </div>
-                            <span className="text-lg font-bold text-purple-600">{rating}/10</span>
+                            <span className="text-lg font-black text-brand">{rating}/10</span>
                         </div>
                     </div>
+                )}
 
-                    {/* 评价内容 */}
-                    <div className="mb-4">
-                        <div className="text-sm text-gray-500 mb-2">评价内容</div>
-                        <div className="p-4 bg-gray-50 rounded-lg text-gray-700 whitespace-pre-wrap">
-                            {comment || '无'}
+                {notification.content && (
+                    <div>
+                        <div className="text-sm text-muted mb-2">内容</div>
+                        <div className="p-4 bg-canvas border border-line text-sm text-ink whitespace-pre-wrap">
+                            {notification.content}
                         </div>
                     </div>
+                )}
 
-                    {/* 评价时间 */}
-                    <div className="text-xs text-gray-400">
-                        评价时间: {new Date(notification.createdAt).toLocaleString('zh-CN')}
-                    </div>
-                </div>
-
-                {/* 底部按钮 */}
-                <div className="px-6 py-4 border-t bg-gray-50 rounded-b-lg">
-                    <button
-                        onClick={onClose}
-                        className="w-full px-4 py-2 bg-purple-600 text-white rounded hover:bg-purple-700 transition cursor-pointer"
-                    >
-                        关闭
-                    </button>
+                <div className="text-xs text-gray-400">
+                    时间：{formatDateTime(notification.createdAt)}
                 </div>
             </div>
-        </div>
+        </Dialog>
     );
 }

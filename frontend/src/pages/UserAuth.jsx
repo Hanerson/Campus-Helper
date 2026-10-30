@@ -1,15 +1,31 @@
-import React, { useState } from 'react';
+import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { authAPI } from '../services/api';
+import { useToast } from '../components/ui/Toast';
+
+const INPUT_CLASS =
+    'w-full px-4 py-3 bg-white border border-line text-sm text-ink placeholder:text-muted focus:outline-none focus:border-brand transition';
+
+// 从 JWT 载荷中读取角色；解析失败时一律按普通用户处理。
+const decodeRole = (token) => {
+    try {
+        const base64 = token.split('.')[1].replace(/-/g, '+').replace(/_/g, '/');
+        const payload = JSON.parse(atob(base64));
+        return payload.role || 'user';
+    } catch {
+        return 'user';
+    }
+};
 
 export default function UserAuth() {
     const navigate = useNavigate();
+    const toast = useToast();
     const [isLogin, setIsLogin] = useState(true);
-    const [formData, setFormData] = useState({ 
-        stuID: '', 
-        password: '', 
-        confirmPassword: '', 
-        email: '' 
+    const [formData, setFormData] = useState({
+        stuID: '',
+        password: '',
+        confirmPassword: '',
+        email: ''
     });
     const [error, setError] = useState('');
     const [loading, setLoading] = useState(false);
@@ -26,7 +42,7 @@ export default function UserAuth() {
                 return false;
             }
             if (formData.password.length < 6) {
-                setError('密码长度至少为6位');
+                setError('密码长度至少为 6 位');
                 return false;
             }
             const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -47,35 +63,32 @@ export default function UserAuth() {
         }
 
         setLoading(true);
-        
+
         try {
-            let result;
             if (isLogin) {
-                // 登录
-                result = await authAPI.login({
+                const result = await authAPI.login({
                     stuID: formData.stuID,
                     password: formData.password
                 });
-                
+
                 if (result.code === 200 && result.data?.loginInfo?.token) {
-                    localStorage.setItem("nju_auth_token", result.data.loginInfo.token);
-                    localStorage.setItem("current_stuId", formData.stuID);
-                    
-                    // 直接跳转到dashboard，弹窗在dashboard中显示
+                    const token = result.data.loginInfo.token;
+                    localStorage.setItem('nju_auth_token', token);
+                    localStorage.setItem('current_stuId', formData.stuID);
+                    localStorage.setItem('nju_role', decodeRole(token));
                     navigate('/dashboard');
                 } else {
                     setError(result.msg || '登录失败');
                 }
             } else {
-                // 注册
-                result = await authAPI.register({
+                const result = await authAPI.register({
                     stuID: formData.stuID,
                     password: formData.password,
                     email: formData.email
                 });
-                
+
                 if (result.code === 200) {
-                    alert('注册成功，请登录');
+                    toast.success('注册成功，请登录');
                     setIsLogin(true);
                     setFormData({ ...formData, password: '', confirmPassword: '' });
                 } else {
@@ -83,7 +96,6 @@ export default function UserAuth() {
                 }
             }
         } catch (err) {
-            console.error("请求异常：", err);
             setError(err.message || '网络异常或服务器未启动');
         } finally {
             setLoading(false);
@@ -91,90 +103,136 @@ export default function UserAuth() {
     };
 
     return (
-        <div className="w-screen h-screen flex items-center justify-center bg-gray-50 overflow-hidden">
+        <div className="w-screen h-screen flex items-center justify-center bg-canvas overflow-hidden">
             <div className="w-full h-full flex bg-white">
-                <div className="hidden md:flex md:w-1/2 h-full bg-[#660874] p-16 flex-col justify-between relative">
-                    <div className="z-10 flex items-center space-x-4">
-                        <div className="w-9 h-9 bg-white text-[#660874] flex items-center justify-center font-bold">NJU</div>
-                        <div className="text-white text-sm tracking-[0.2em] font-light border-l border-white/20 pl-4">诚朴雄伟 · 励学敦行</div>
+                {/* 品牌区 */}
+                <div className="hidden md:flex md:w-1/2 h-full bg-brand p-16 flex-col justify-between relative">
+                    <div className="z-10 flex items-center gap-4">
+                        <div className="w-9 h-9 bg-white text-brand flex items-center justify-center font-bold">NJU</div>
+                        <div className="text-white text-sm tracking-[0.2em] font-light border-l border-white/20 pl-4">
+                            诚朴雄伟 · 励学敦行
+                        </div>
                     </div>
+
                     <div className="z-10">
-                        <h1 className="text-white text-5xl font-bold leading-tight">校园任务<br/>互助平台</h1>
-                        <p className="text-white/60 mt-6 text-sm max-w-xs font-light">Software Institute of Nanjing University</p>
+                        <h1 className="text-white text-5xl font-bold leading-tight">
+                            校园任务
+                            <br />
+                            互助平台
+                        </h1>
+                        <p className="text-white/60 mt-6 text-sm max-w-xs font-light">
+                            Software Institute of Nanjing University
+                        </p>
                     </div>
-                    <div className="z-10 grid grid-cols-2 gap-4 border-t border-white/10 pt-8">
-                        <div className="text-white"><div className="text-2xl font-mono">12,480+</div><div className="text-[10px] opacity-50">COMPLETED TASKS</div></div>
-                        <div className="text-white"><div className="text-2xl font-mono">99.2%</div><div className="text-[10px] opacity-50">COMPLETED TASKS</div></div>
+
+                    <div className="z-10 border-t border-white/15 pt-6 text-white/80 text-sm tracking-wide">
+                        校园互助 · 实名认证
                     </div>
                 </div>
 
+                {/* 表单区 */}
                 <div className="w-full md:w-1/2 flex flex-col justify-center items-center p-8 bg-white">
-                    <div className="w-full max-w-sm h-[480px] flex flex-col justify-between">
-                        <div>
-                            <div className="flex space-x-8 mb-10">
-                                {['登录', '注册'].map((tab, idx) => (
-                                    <button
-                                        key={tab}
-                                        onClick={() => setIsLogin(idx === 0)}
-                                        className={`pb-2 text-lg font-bold transition-all relative ${((idx === 0) === isLogin) ? 'text-gray-900' : 'text-gray-300'}`}
-                                    >
-                                        {tab}
-                                        {((idx === 0) === isLogin) && <div className="absolute bottom-0 left-0 w-full h-1 bg-[#660874]" />}
-                                    </button>
-                                ))}
+                    <div className="w-full max-w-sm">
+                        <div className="flex gap-8 mb-8">
+                            {['登录', '注册'].map((tab, idx) => (
+                                <button
+                                    key={tab}
+                                    type="button"
+                                    onClick={() => {
+                                        setIsLogin(idx === 0);
+                                        setError('');
+                                    }}
+                                    className={`pb-2 text-lg font-bold transition-all relative ${
+                                        ((idx === 0) === isLogin) ? 'text-ink' : 'text-gray-300'
+                                    }`}
+                                >
+                                    {tab}
+                                    {(idx === 0) === isLogin && (
+                                        <div className="absolute bottom-0 left-0 w-full h-1 bg-brand" />
+                                    )}
+                                </button>
+                            ))}
+                        </div>
+
+                        <div className="min-h-[56px] mb-2">
+                            {error && (
+                                <div
+                                    aria-live="polite"
+                                    className="bg-red-50 text-red-600 text-xs p-3 border-l-2 border-red-500"
+                                >
+                                    {error}
+                                </div>
+                            )}
+                        </div>
+
+                        <form onSubmit={handleSubmit} className="space-y-4">
+                            <div>
+                                <label htmlFor="stuID" className="block text-xs font-bold text-muted mb-1.5">学号</label>
+                                <input
+                                    id="stuID"
+                                    name="stuID"
+                                    required
+                                    value={formData.stuID}
+                                    onChange={handleInputChange}
+                                    placeholder="请输入学号"
+                                    className={INPUT_CLASS}
+                                />
                             </div>
 
-                            <div className="h-10 mb-4">{error && <div className="bg-red-50 text-red-600 text-xs p-3 border-l-2 border-red-500">{error}</div>}</div>
+                            {!isLogin && (
+                                <div>
+                                    <label htmlFor="email" className="block text-xs font-bold text-muted mb-1.5">邮箱</label>
+                                    <input
+                                        id="email"
+                                        name="email"
+                                        type="email"
+                                        required
+                                        value={formData.email}
+                                        onChange={handleInputChange}
+                                        placeholder="请输入邮箱"
+                                        className={INPUT_CLASS}
+                                    />
+                                </div>
+                            )}
 
-                            <form onSubmit={handleSubmit} className="space-y-4">
-                                <input 
-                                    name="stuID" 
-                                    required 
-                                    value={formData.stuID} 
-                                    onChange={handleInputChange} 
-                                    placeholder="学号" 
-                                    className="w-full p-3 bg-gray-50 border border-gray-100 focus:outline-none focus:border-[#660874] text-sm" 
+                            <div>
+                                <label htmlFor="password" className="block text-xs font-bold text-muted mb-1.5">密码</label>
+                                <input
+                                    id="password"
+                                    name="password"
+                                    type="password"
+                                    required
+                                    value={formData.password}
+                                    onChange={handleInputChange}
+                                    placeholder="请输入密码"
+                                    className={INPUT_CLASS}
                                 />
-                                {!isLogin && (
-                                    <input 
-                                        name="email" 
-                                        type="email" 
-                                        required 
-                                        value={formData.email} 
-                                        onChange={handleInputChange} 
-                                        placeholder="邮箱" 
-                                        className="w-full p-3 bg-gray-50 border border-gray-100 focus:outline-none focus:border-[#660874] text-sm" 
+                            </div>
+
+                            {!isLogin && (
+                                <div>
+                                    <label htmlFor="confirmPassword" className="block text-xs font-bold text-muted mb-1.5">确认密码</label>
+                                    <input
+                                        id="confirmPassword"
+                                        name="confirmPassword"
+                                        type="password"
+                                        required
+                                        value={formData.confirmPassword}
+                                        onChange={handleInputChange}
+                                        placeholder="请再次输入密码"
+                                        className={INPUT_CLASS}
                                     />
-                                )}
-                                <input 
-                                    name="password" 
-                                    type="password" 
-                                    required 
-                                    value={formData.password} 
-                                    onChange={handleInputChange} 
-                                    placeholder="密码" 
-                                    className="w-full p-3 bg-gray-50 border border-gray-100 focus:outline-none focus:border-[#660874] text-sm" 
-                                />
-                                {!isLogin && (
-                                    <input 
-                                        name="confirmPassword" 
-                                        type="password" 
-                                        required 
-                                        value={formData.confirmPassword} 
-                                        onChange={handleInputChange} 
-                                        placeholder="确认密码" 
-                                        className="w-full p-3 bg-gray-50 border border-gray-100 focus:outline-none focus:border-[#660874] text-sm" 
-                                    />
-                                )}
-                            </form>
-                        </div>
-                        <button 
-                            onClick={handleSubmit} 
-                            disabled={loading} 
-                            className="w-full bg-[#660874] text-white py-4 font-bold tracking-widest text-sm hover:bg-[#520450] transition-all disabled:opacity-50"
-                        >
-                            {loading ? 'PROCESSING...' : (isLogin ? 'SIGN IN' : 'REGISTER')}
-                        </button>
+                                </div>
+                            )}
+
+                            <button
+                                type="submit"
+                                disabled={loading}
+                                className="w-full bg-brand text-white py-4 font-bold tracking-widest text-sm hover:bg-brand-hover transition disabled:opacity-50 disabled:cursor-not-allowed"
+                            >
+                                {loading ? '处理中…' : (isLogin ? '登录' : '注册')}
+                            </button>
+                        </form>
                     </div>
                 </div>
             </div>

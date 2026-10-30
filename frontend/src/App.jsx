@@ -1,4 +1,3 @@
-import React from 'react';
 import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
 import UserAuth from './pages/UserAuth';
 import Dashboard from './pages/Dashboard.jsx';
@@ -73,7 +72,7 @@ const RootRouter = () => {
             />
 
             <Route
-                path="/MonthlyRank"
+                path="/monthly-rank"
                 element={
                     <ProtectedRoute>
                         <MonthlyRank />
