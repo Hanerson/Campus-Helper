@@ -96,7 +96,7 @@ export default function TaskDetail() {
       toast.success(successText(payload));
       reload();
     } catch (err) {
-      const code = Number(err?.code ?? err?.status);
+      const code = Number(err?.code) || Number(err?.status);
       toast.error(err?.message || '操作失败，请稍后重试');
       if (code === 409) reload();
     } finally {
