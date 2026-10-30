@@ -68,6 +68,7 @@ public interface StatsMapper {
      * @param taskId 任务ID
      * @return 影响行数
      */
-    @Update("UPDATE task SET completion_status = 5, version = version + 1 WHERE id = #{taskId}")
+    @Update("UPDATE task SET completion_status = 5, version = version + 1 " +
+            "WHERE id = #{taskId} AND completion_status IN (0, 1, 2)")
     int offlineTask(@Param("taskId") Long taskId);
 }

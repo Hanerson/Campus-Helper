@@ -48,6 +48,17 @@ export default function Admin() {
   // 接口不返回总数，用当前页是否满页判断还有没有下一页
   const hasNext = list.length === PAGE_SIZE;
 
+  // 空状态文案要区分“平台没有任务”和“翻到了空页”，后者还要保留翻页入口
+  const emptyTitle = pageNum > 1
+    ? '本页没有任务'
+    : statusFilter === null ? '暂无任务' : '该状态下没有任务';
+  const emptyHint = pageNum > 1
+    ? '当前页已经没有任务记录，返回第一页重新查看。'
+    : statusFilter === null
+      ? '平台还没有任务记录，稍后再来看看。'
+      : '当前筛选条件下没有任务，切换其他状态试试。';
+  const showPagination = list.length > 0 || pageNum > 1;
+
   const handleFilterChange = (value) => {
     setStatusFilter(value);
     setPageNum(1);
@@ -140,18 +151,25 @@ export default function Admin() {
                 message={tasksApi.error.message || '任务列表加载失败'}
                 onRetry={tasksApi.reload}
               />
-            ) : list.length === 0 ? (
-              <EmptyState
-                title={statusFilter === null ? '暂无任务' : '该状态下没有任务'}
-                hint={
-                  statusFilter === null
-                    ? '平台还没有任务记录，稍后再来看看。'
-                    : '当前筛选条件下没有任务，切换其他状态试试。'
-                }
-              />
             ) : (
               <>
-                <div className="overflow-x-auto">
+                {list.length === 0 ? (
+                  <EmptyState
+                    title={emptyTitle}
+                    hint={emptyHint}
+                    action={
+                      pageNum > 1 ? (
+                        <button
+                          onClick={() => setPageNum(1)}
+                          className="mt-2 px-4 py-2 bg-brand text-white text-sm font-bold hover:bg-brand-hover transition"
+                        >
+                          返回第一页
+                        </button>
+                      ) : null
+                    }
+                  />
+                ) : (
+                  <div className="overflow-x-auto">
                   <table className="w-full min-w-[820px] text-sm">
                     <thead>
                       <tr className="bg-canvas text-muted text-xs">
@@ -206,27 +224,30 @@ export default function Admin() {
                       })}
                     </tbody>
                   </table>
-                </div>
+                  </div>
+                )}
 
-                <div className="flex justify-center items-center gap-4 px-6 py-5 border-t border-line">
-                  <button
-                    disabled={pageNum === 1}
-                    onClick={() => setPageNum((page) => page - 1)}
-                    className="px-5 py-2.5 border border-line bg-white text-sm font-bold disabled:opacity-40 hover:bg-brand-soft"
-                  >
-                    上一页
-                  </button>
-                  <span className="text-sm font-mono text-muted bg-white px-4 py-2 border border-line">
-                    第 {pageNum} 页
-                  </span>
-                  <button
-                    disabled={!hasNext}
-                    onClick={() => setPageNum((page) => page + 1)}
-                    className="px-5 py-2.5 border border-line bg-white text-sm font-bold disabled:opacity-40 hover:bg-brand-soft"
-                  >
-                    下一页
-                  </button>
-                </div>
+                {showPagination && (
+                  <div className="flex justify-center items-center gap-4 px-6 py-5 border-t border-line">
+                    <button
+                      disabled={pageNum === 1}
+                      onClick={() => setPageNum((page) => page - 1)}
+                      className="px-5 py-2.5 border border-line bg-white text-sm font-bold disabled:opacity-40 hover:bg-brand-soft"
+                    >
+                      上一页
+                    </button>
+                    <span className="text-sm font-mono text-muted bg-white px-4 py-2 border border-line">
+                      第 {pageNum} 页
+                    </span>
+                    <button
+                      disabled={!hasNext}
+                      onClick={() => setPageNum((page) => page + 1)}
+                      className="px-5 py-2.5 border border-line bg-white text-sm font-bold disabled:opacity-40 hover:bg-brand-soft"
+                    >
+                      下一页
+                    </button>
+                  </div>
+                )}
               </>
             )}
           </section>
