@@ -527,6 +527,46 @@ const profileRows = [...users, admin].map((user) => [
   0,
 ]);
 
+// 任务图片使用 frontend/public/images/campus 下的本地照片，按分类挑选，保证详情页图库不为空。
+const IMAGE_POOL = {
+  delivery: ['/images/campus/nju-campus-courtyard.jpg', '/images/campus/nju-gate-emblem.png'],
+  study: ['/images/campus/nju-xianlin-building.jpg', '/images/campus/nju-rock-garden.jpg'],
+  teamUp: ['/images/campus/nju-campus-courtyard.jpg', '/images/campus/nju-rock-garden.jpg'],
+  other: [
+    '/images/campus/nju-gate-emblem.png',
+    '/images/campus/nju-eaves-autumn.png',
+    '/images/campus/nju-1919-stone.png',
+  ],
+};
+
+const CATEGORY_IMAGE_POOL = {
+  代取快递: IMAGE_POOL.delivery,
+  代买代办: IMAGE_POOL.delivery,
+  打印复印: IMAGE_POOL.study,
+  学习互助: IMAGE_POOL.study,
+  技术求助: IMAGE_POOL.study,
+  寻找队友: IMAGE_POOL.teamUp,
+  其他事务: IMAGE_POOL.other,
+};
+
+/**
+ * 根据任务 id 做确定性选择：同一份种子数据每次生成完全一致。
+ * 每项任务取 1-2 张图片，且图片不会超出所属分类的图片池。
+ */
+function imagesForTask(task) {
+  const pool = CATEGORY_IMAGE_POOL[task.category];
+  if (!pool) {
+    throw new Error(`任务分类 ${task.category} 缺少图片池`);
+  }
+  const count = 1 + (task.id % 2);
+  const start = task.id % pool.length;
+  const chosen = [];
+  for (let i = 0; i < count; i += 1) {
+    chosen.push(pool[(start + i) % pool.length]);
+  }
+  return JSON.stringify(chosen);
+}
+
 const taskRows = tasks.map((task) => [
   task.id,
   task.title,
@@ -540,7 +580,7 @@ const taskRows = tasks.map((task) => [
   task.category,
   null,
   task.detail,
-  null,
+  imagesForTask(task),
   sqlTime(task.startAt),
   sqlTime(task.endAt),
   sqlTime(task.createdAt),
