@@ -35,14 +35,8 @@ public class TaskRatingController {
         String comment = (String) requestBody.get("comment");
         
         log.info("发布人 {} 评价任务 {} 的接单人，评分: {}", UserContext.getCurrentId(), taskId, rating);
-        
-        Map<String, Object> result = taskRatingService.rateAccepter(taskId, rating, comment);
-        
-        if ((Boolean) result.get("success")) {
-            return Result.success(result);
-        } else {
-            return Result.error((String) result.get("message"));
-        }
+
+        return Result.success(taskRatingService.rateAccepter(taskId, rating, comment));
     }
 
     /**
@@ -60,13 +54,7 @@ public class TaskRatingController {
         String comment = (String) requestBody.get("comment");
         
         log.info("接单人 {} 评价任务 {} 的发布人，评分: {}", UserContext.getCurrentId(), taskId, rating);
-        
-        Map<String, Object> result = taskRatingService.ratePublisher(taskId, rating, comment);
-        
-        if ((Boolean) result.get("success")) {
-            return Result.success(result);
-        } else {
-            return Result.error((String) result.get("message"));
-        }
+
+        return Result.success(taskRatingService.ratePublisher(taskId, rating, comment));
     }
 }

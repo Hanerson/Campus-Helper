@@ -79,13 +79,9 @@ public class TaskPublisherController {
         
         // 确保ID一致
         task.setId(id);
-        
-        try {
-            taskPublisherService.updateTask(task, stuId);
-            return Result.success("更新成功");
-        } catch (RuntimeException e) {
-            return Result.error(e.getMessage());
-        }
+
+        taskPublisherService.updateTask(task, stuId);
+        return Result.success("更新成功");
     }
 
     /**
@@ -95,13 +91,9 @@ public class TaskPublisherController {
     public Result<String> deleteTask(@PathVariable Long id) {
         String stuId = UserContext.getCurrentId();
         log.info("用户 {} 删除任务，任务ID: {}", stuId, id);
-        
-        try {
-            taskPublisherService.deleteTask(id, stuId);
-            return Result.success("删除成功");
-        } catch (RuntimeException e) {
-            return Result.error(e.getMessage());
-        }
+
+        taskPublisherService.deleteTask(id, stuId);
+        return Result.success("删除成功");
     }
 
     /**

@@ -1,7 +1,10 @@
 package com.campushelper.service;
 
 import com.campushelper.common.utils.AliyunOssUtil;
+import com.campushelper.domain.task.exception.PermissionDeniedException;
+import com.campushelper.domain.task.exception.TaskNotFoundException;
 import com.campushelper.entity.Task;
+import com.campushelper.entity.TaskCategory;
 import com.campushelper.mapper.TaskPublisherMapper;
 import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.ObjectMapper;
@@ -22,6 +25,7 @@ import java.util.Map;
 public class TaskPublisherService {
 
     private final TaskPublisherMapper taskPublisherMapper;
+    private final TaskLifecycleService lifecycleService;
     private final AliyunOssUtil aliyunOssUtil;
     private final ObjectMapper objectMapper = new ObjectMapper();
 
@@ -30,6 +34,9 @@ public class TaskPublisherService {
      */
     @Transactional
     public Task publishTask(Task task) {
+        if (!TaskCategory.isValid(task.getCategory())) {
+            throw new IllegalArgumentException("请选择有效的任务分类");
+        }
         taskPublisherMapper.insertTask(task);
         log.info("任务发布成功，任务ID: {}", task.getId());
         return task;
@@ -72,14 +79,18 @@ public class TaskPublisherService {
         // 获取旧任务信息，用于对比图片变化
         Task oldTask = taskPublisherMapper.getById(task.getId());
         if (oldTask == null) {
-            throw new RuntimeException("任务不存在");
+            throw new TaskNotFoundException(task.getId());
         }
-        
+
         // 验证权限
         if (!publisherStuId.equals(oldTask.getPublisherStuId())) {
-            throw new RuntimeException("无权修改此任务");
+            throw new PermissionDeniedException("只能操作自己发布的任务");
         }
-        
+
+        if (!TaskCategory.isValid(task.getCategory())) {
+            throw new IllegalArgumentException("请选择有效的任务分类");
+        }
+
         // 处理图片变更：删除被移除的旧图片
         handleImageChanges(oldTask.getImages(), task.getImages());
         
@@ -95,32 +106,10 @@ public class TaskPublisherService {
     }
 
     /**
-     * 删除任务（只能删除自己的任务）
+     * 撤销任务（只能撤销自己发布的任务）
      */
-    @Transactional
     public void deleteTask(Long id, String publisherStuId) {
-        // 先获取任务信息，用于删除OSS图片
-        Task task = taskPublisherMapper.getById(id);
-        if (task == null) {
-            throw new RuntimeException("任务不存在");
-        }
-        
-        // 验证权限
-        if (!publisherStuId.equals(task.getPublisherStuId())) {
-            throw new RuntimeException("无权删除此任务");
-        }
-        
-        // 删除OSS中的图片
-        deleteTaskImages(task.getImages());
-        
-        // 从数据库删除任务
-        int rows = taskPublisherMapper.deleteTask(id, publisherStuId);
-        
-        if (rows == 0) {
-            throw new RuntimeException("任务删除失败");
-        }
-        
-        log.info("任务删除成功，任务ID: {}", id);
+        lifecycleService.cancel(id, publisherStuId);
     }
 
     /**
@@ -161,23 +150,6 @@ public class TaskPublisherService {
         } catch (Exception e) {
             log.error("处理图片变更失败", e);
             // 不抛出异常，避免影响任务更新流程
-        }
-    }
-
-    /**
-     * 删除任务的所有图片
-     * @param imagesJson 图片JSON字符串
-     */
-    private void deleteTaskImages(String imagesJson) {
-        try {
-            List<String> images = parseImagesJson(imagesJson);
-            for (String imageUrl : images) {
-                aliyunOssUtil.deleteFile(imageUrl);
-                log.info("已删除OSS图片: {}", imageUrl);
-            }
-        } catch (Exception e) {
-            log.error("删除任务图片失败", e);
-            // 不抛出异常，避免影响任务删除流程
         }
     }
 

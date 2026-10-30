@@ -1,5 +1,6 @@
 package com.campushelper.controller;
 
+import com.campushelper.common.UserContext;
 import com.campushelper.entity.Result;
 import com.campushelper.entity.Task;
 import com.campushelper.service.TaskAccepterService;
@@ -36,13 +37,18 @@ public class TaskAccepterController {
      */
     @GetMapping("/{id}")
     public Result<Task> getTaskDetail(@PathVariable Long id) {
-        log.info("查询任务详情，任务ID: {}", id);
         Task task = taskAccepterService.getTaskById(id);
-        
-        if (task == null) {
-            return Result.error("任务不存在或已过期");
+        String me = UserContext.getCurrentId();
+        if (task == null || (task.getCompletionStatus() == 5
+                && !task.getPublisherStuId().equals(me))) {
+            return Result.error(404, "任务不存在或已下架");
         }
-        
+        boolean isPublisher = task.getPublisherStuId().equals(me);
+        boolean isAccepter = me.equals(task.getAccepterStuId());
+        task.setViewerRelation(isPublisher ? "publisher" : isAccepter ? "accepter" : "stranger");
+        if (!isPublisher && !isAccepter) {
+            task.setContactInfo(null);
+        }
         return Result.success(task);
     }
 
@@ -97,13 +103,16 @@ public class TaskAccepterController {
     @PostMapping("/accept-task/{taskId}")
     public Result<Map<String, Object>> acceptTask(@PathVariable Long taskId) {
         log.info("用户尝试接单，任务ID: {}", taskId);
-        
-        Map<String, Object> result = taskCompletionService.acceptTask(taskId);
-        
-        if ((Boolean) result.get("success")) {
-            return Result.success(result);
-        } else {
-            return Result.error((String) result.get("message"));
-        }
+        return Result.success(taskCompletionService.acceptTask(taskId));
+    }
+
+    /**
+     * 取消接单
+     */
+    @PostMapping("/withdraw/{taskId}")
+    public Result<Map<String, Object>> withdrawTask(@PathVariable Long taskId) {
+        log.info("用户尝试取消接单，任务ID: {}", taskId);
+        taskCompletionService.withdrawTask(taskId);
+        return Result.success(Map.of("message", "已取消接单"));
     }
 }

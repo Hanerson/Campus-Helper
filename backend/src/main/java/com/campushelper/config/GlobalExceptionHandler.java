@@ -1,5 +1,9 @@
 package com.campushelper.config;
 
+import com.campushelper.domain.task.exception.IllegalTaskTransitionException;
+import com.campushelper.domain.task.exception.PermissionDeniedException;
+import com.campushelper.domain.task.exception.TaskConflictException;
+import com.campushelper.domain.task.exception.TaskNotFoundException;
 import com.campushelper.entity.Result;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.HttpStatus;
@@ -31,7 +35,7 @@ public class GlobalExceptionHandler {
                 .map(FieldError::getDefaultMessage)
                 .collect(Collectors.joining(", "));
         log.warn("参数校验失败: {}", message);
-        return Result.error(message);
+        return Result.error(400, message);
     }
 
     /**
@@ -44,7 +48,7 @@ public class GlobalExceptionHandler {
                 .map(FieldError::getDefaultMessage)
                 .collect(Collectors.joining(", "));
         log.warn("参数绑定失败: {}", message);
-        return Result.error(message);
+        return Result.error(400, message);
     }
 
     /**
@@ -57,7 +61,7 @@ public class GlobalExceptionHandler {
                 .map(ConstraintViolation::getMessage)
                 .collect(Collectors.joining(", "));
         log.warn("约束违反: {}", message);
-        return Result.error(message);
+        return Result.error(400, message);
     }
 
     /**
@@ -67,7 +71,37 @@ public class GlobalExceptionHandler {
     @ResponseStatus(HttpStatus.BAD_REQUEST)
     public Result<?> handleIllegalArgumentException(IllegalArgumentException ex) {
         log.warn("非法参数: {}", ex.getMessage());
-        return Result.error(ex.getMessage());
+        return Result.error(400, ex.getMessage());
+    }
+
+    /**
+     * 处理任务不存在异常
+     */
+    @ExceptionHandler(TaskNotFoundException.class)
+    @ResponseStatus(HttpStatus.NOT_FOUND)
+    public Result<?> handleNotFound(TaskNotFoundException ex) {
+        log.warn("任务不存在: {}", ex.getMessage());
+        return Result.error(404, ex.getMessage());
+    }
+
+    /**
+     * 处理权限不足异常
+     */
+    @ExceptionHandler(PermissionDeniedException.class)
+    @ResponseStatus(HttpStatus.FORBIDDEN)
+    public Result<?> handleForbidden(PermissionDeniedException ex) {
+        log.warn("权限不足: {}", ex.getMessage());
+        return Result.error(403, ex.getMessage());
+    }
+
+    /**
+     * 处理任务状态冲突异常
+     */
+    @ExceptionHandler({TaskConflictException.class, IllegalTaskTransitionException.class})
+    @ResponseStatus(HttpStatus.CONFLICT)
+    public Result<?> handleConflict(RuntimeException ex) {
+        log.warn("任务状态冲突: {}", ex.getMessage());
+        return Result.error(409, ex.getMessage());
     }
 
     /**
