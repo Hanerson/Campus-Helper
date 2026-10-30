@@ -3,7 +3,6 @@ package com.campushelper.controller;
 import com.campushelper.DTO.UserLoginDTO;
 import com.campushelper.DTO.UserRegisterDTO;
 import com.campushelper.VO.UserLoginVO;
-import com.campushelper.common.UserContext;
 import com.campushelper.common.constants.JWTConstants;
 import com.campushelper.common.constants.UserRoleConstants;
 import com.campushelper.common.utils.JwtUtil;
@@ -68,8 +67,6 @@ public class UserController {
         Map<String, Object> responseData = new HashMap<>();
         responseData.put("loginInfo", userLoginVO);
         responseData.put("reminders", reminders);
-
-        UserContext.setCurrentId(user.getStuID());
 
         return Result.success(responseData);
     }

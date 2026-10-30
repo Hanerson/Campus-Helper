@@ -9,6 +9,7 @@ import com.campushelper.config.JwtProperties;
 import io.jsonwebtoken.Claims;
 import lombok.extern.slf4j.Slf4j;
 import lombok.RequiredArgsConstructor;
+import org.springframework.core.annotation.AnnotationUtils;
 import org.springframework.stereotype.Component;
 import org.springframework.web.method.HandlerMethod;
 import org.springframework.web.servlet.HandlerInterceptor;
@@ -57,7 +58,7 @@ public class JwtTokenAdminInterceptor implements HandlerInterceptor {
             if (handler instanceof HandlerMethod handlerMethod) {
                 RequireRole required = handlerMethod.getMethodAnnotation(RequireRole.class);
                 if (required == null) {
-                    required = handlerMethod.getBeanType().getAnnotation(RequireRole.class);
+                    required = AnnotationUtils.findAnnotation(handlerMethod.getBeanType(), RequireRole.class);
                 }
                 if (required != null) {
                     boolean allowed = Arrays.asList(required.value()).contains(UserContext.getRole());
