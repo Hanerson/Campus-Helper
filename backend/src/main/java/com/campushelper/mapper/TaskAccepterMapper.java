@@ -35,6 +35,14 @@ public interface TaskAccepterMapper {
     Task getById(@Param("id") Long id);
 
     /**
+     * 根据ID加锁查询任务（用于评价等需要串行化的写路径）
+     * @param id 任务ID
+     * @return 任务详情
+     */
+    @Select("SELECT * FROM task WHERE id = #{id} FOR UPDATE")
+    Task getByIdForUpdate(@Param("id") Long id);
+
+    /**
      * 根据ID查询公开可见的任务详情（排除已下架任务）
      * @param id 任务ID
      * @return 任务详情

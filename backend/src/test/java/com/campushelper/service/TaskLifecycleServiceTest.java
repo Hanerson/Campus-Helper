@@ -99,10 +99,22 @@ class TaskLifecycleServiceTest {
     }
 
     @Test
+    void confirmThrowsConflictAndPublishesNothingWhenAcceptanceRowMissing() {
+        Task t = task(1, "241250001", 2, 0);
+        t.setAccepterStuId("241250002");
+        when(taskMapper.getById(1L)).thenReturn(t);
+        when(acceptanceMapper.transitionStatus(1L, 0, 2, 3)).thenReturn(1);
+        when(acceptanceMapper.updateAcceptanceStatus(1L, "241250002", 2)).thenReturn(0);
+
+        assertThrows(TaskConflictException.class, () -> service.confirm(1L, "241250001"));
+        verifyNoInteractions(events);
+    }
+
+    @Test
     void ratingPromotesToRatedOnlyWhenBothSidesRate() {
         Task t = task(1, "241250001", 3, 0);
         t.setAccepterStuId("241250002");
-        when(taskMapper.getById(1L)).thenReturn(t);
+        when(taskMapper.getByIdForUpdate(1L)).thenReturn(t);
         when(ratingMapper.existsByTaskIdAndType(1L, "publisher")).thenReturn(false);
         when(ratingMapper.existsByTaskIdAndType(1L, "accepter")).thenReturn(false);
         when(ratingMapper.countRaterRoles(1L)).thenReturn(1, 2);
@@ -122,7 +134,7 @@ class TaskLifecycleServiceTest {
 
         Task rated = task(1, "241250001", TaskState.RATED.code(), 1);
         rated.setAccepterStuId("241250002");
-        when(taskMapper.getById(1L)).thenReturn(rated);
+        when(taskMapper.getByIdForUpdate(1L)).thenReturn(rated);
         when(ratingMapper.existsByTaskIdAndType(1L, "publisher")).thenReturn(true);
 
         TaskConflictException ex = assertThrows(TaskConflictException.class,

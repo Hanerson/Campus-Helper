@@ -177,7 +177,11 @@ public class TaskLifecycleService {
     }
 
     private Task requireCompletedTask(Long taskId) {
-        Task task = requireTask(taskId);
+        // 评价路径先锁任务行，让并发评价的双方串行执行，避免交叉等待评分行造成死锁
+        Task task = taskMapper.getByIdForUpdate(taskId);
+        if (task == null) {
+            throw new TaskNotFoundException(taskId);
+        }
         TaskState state = TaskState.of(task.getCompletionStatus());
         if (state != TaskState.COMPLETED && state != TaskState.RATED) {
             throw new IllegalTaskTransitionException(state, "任务尚未完成，无法评价");
