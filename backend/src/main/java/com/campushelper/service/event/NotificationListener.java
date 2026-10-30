@@ -52,7 +52,7 @@ public class NotificationListener {
     @TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT)
     public void onRated(TaskRatedEvent e) {
         notificationService.send("RATING_RECEIVED", "收到新的评价",
-                e.raterStuId() + " 给了你 " + e.rating() + "/10 分\n评价内容: "
+                e.raterStuId() + " 给了你评价\n评分: " + e.rating() + "/10\n评价内容: "
                         + (e.comment() == null || e.comment().isBlank() ? "无" : e.comment()),
                 e.rateeStuId(), e.raterStuId(), e.taskId());
     }
