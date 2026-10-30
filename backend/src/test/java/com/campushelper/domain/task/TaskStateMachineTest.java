@@ -49,6 +49,16 @@ class TaskStateMachineTest {
     }
 
     @Test
+    void transitionErrorMessageUsesChineseLabels() {
+        IllegalTaskTransitionException ex = assertThrows(IllegalTaskTransitionException.class,
+                () -> TaskStateMachine.next(TaskState.ACCEPTED, TaskAction.ACCEPT));
+        assertTrue(ex.getMessage().contains("「已接单」"));
+        assertTrue(ex.getMessage().contains("「接单」"));
+        assertFalse(ex.getMessage().contains("ACCEPTED"));
+        assertFalse(ex.getMessage().contains("ACCEPT"));
+    }
+
+    @Test
     void codeRoundTrip() {
         for (TaskState state : TaskState.values()) {
             assertEquals(state, TaskState.of(state.code()));
