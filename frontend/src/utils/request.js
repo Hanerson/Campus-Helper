@@ -21,39 +21,38 @@ request.interceptors.request.use(config => {
 // 响应拦截器：统一处理后端响应格式
 request.interceptors.response.use(response => {
     const res = response.data;
-    
-    // 后端返回的统一格式: { code, msg, data }
     if (res.code === 200) {
         return res;
-    } else {
-        // 业务错误
-        alert(res.msg || '请求失败');
-        return Promise.reject(new Error(res.msg || '请求失败'));
     }
+    const error = new Error(res.msg || '请求失败');
+    error.code = res.code;
+    return Promise.reject(error);
 }, error => {
-    // HTTP 错误
     if (error.response) {
-        switch (error.response.status) {
-            case 401:
-                localStorage.removeItem('nju_auth_token');
-                localStorage.removeItem('current_stuId');
+        const status = error.response.status;
+        const message = error.response.data?.msg || {
+            400: '提交的内容有误，请检查后重试',
+            401: '登录已过期，请重新登录',
+            403: '没有权限执行这个操作',
+            404: '请求的内容不存在',
+            409: '当前状态已变化，请刷新后重试',
+            500: '服务器开小差了，请稍后重试'
+        }[status] || '请求失败';
+
+        if (status === 401) {
+            localStorage.removeItem('nju_auth_token');
+            localStorage.removeItem('current_stuId');
+            localStorage.removeItem('nju_role');
+            if (!window.location.pathname.startsWith('/login')) {
                 window.location.href = '/login';
-                break;
-            case 403:
-                alert('拒绝访问');
-                break;
-            case 404:
-                alert('请求的资源不存在');
-                break;
-            case 500:
-                alert('服务器内部错误');
-                break;
-            default:
-                alert(error.response.data?.msg || '网络异常');
+            }
         }
-    } else {
-        alert('网络连接失败，请检查网络');
+
+        error.status = status;
+        error.message = message;
+        return Promise.reject(error);
     }
+    error.message = '网络连接失败，请检查网络';
     return Promise.reject(error);
 });
 

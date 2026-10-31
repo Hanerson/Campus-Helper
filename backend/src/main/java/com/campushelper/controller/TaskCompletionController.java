@@ -41,14 +41,8 @@ public class TaskCompletionController {
     @PostMapping("/confirm/{taskId}")
     public Result<Map<String, Object>> confirmTaskCompletion(@PathVariable Long taskId) {
         log.info("用户确认任务完成，任务ID: {}", taskId);
-        
-        Map<String, Object> result = taskCompletionService.confirmTaskCompletion(taskId);
-        
-        if ((Boolean) result.get("success")) {
-            return Result.success(result);
-        } else {
-            return Result.error((String) result.get("message"));
-        }
+
+        return Result.success(taskCompletionService.confirmTaskCompletion(taskId));
     }
 
     /**
@@ -59,14 +53,8 @@ public class TaskCompletionController {
     @PostMapping("/mark-completed/{taskId}")
     public Result<Map<String, Object>> markTaskAsPendingConfirm(@PathVariable Long taskId) {
         log.info("接单人标记任务完成，任务ID: {}", taskId);
-        
-        Map<String, Object> result = taskCompletionService.markTaskAsPendingConfirm(taskId);
-        
-        if ((Boolean) result.get("success")) {
-            return Result.success(result);
-        } else {
-            return Result.error((String) result.get("message"));
-        }
+
+        return Result.success(taskCompletionService.markTaskAsPendingConfirm(taskId));
     }
 
     /**

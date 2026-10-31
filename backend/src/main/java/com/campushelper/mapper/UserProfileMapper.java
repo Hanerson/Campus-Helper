@@ -63,9 +63,8 @@ public interface UserProfileMapper {
 
     /**
      * 根据综合得分排名获取用户列表
-     * 综合得分 = (score / 10 * 0.3) + tasks_completed
+     * 综合得分为数据库生成列 composite_score
      */
-    @Select("SELECT *, ((score / 10.0 * 0.3) + tasks_completed) as composite_score " +
-            "FROM user_profile ORDER BY composite_score DESC LIMIT #{limit}")
+    @Select("SELECT * FROM user_profile ORDER BY composite_score DESC LIMIT #{limit}")
     List<UserProfile> getTopByCompositeScore(@Param("limit") int limit);
 }

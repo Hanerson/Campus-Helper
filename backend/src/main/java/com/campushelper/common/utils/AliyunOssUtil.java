@@ -12,16 +12,16 @@ import java.util.UUID;
 @Component
 public class AliyunOssUtil {
 
-    @Value("${aliyun.oss.endpoint}")
+    @Value("${aliyun.oss.endpoint:}")
     private String endpoint;
 
-    @Value("${aliyun.oss.accessKeyId}")
+    @Value("${aliyun.oss.access-key-id:}")
     private String accessKeyId;
 
-    @Value("${aliyun.oss.accessKeySecret}")
+    @Value("${aliyun.oss.access-key-secret:}")
     private String accessKeySecret;
 
-    @Value("${aliyun.oss.bucketName}")
+    @Value("${aliyun.oss.bucket-name:}")
     private String bucketName;
 
     public String upload(MultipartFile file) {

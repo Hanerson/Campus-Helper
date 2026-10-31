@@ -40,7 +40,7 @@ public interface TaskPublisherMapper {
     int countTasksByPublisher(@Param("publisherStuId") String publisherStuId);
 
     /**
-     * 更新任务（只能更新自己的任务）
+     * 更新任务（只能更新自己的、仍处于待接单状态的任务）
      */
     @Update("UPDATE task SET " +
             "title=#{title}, " +
@@ -54,7 +54,7 @@ public interface TaskPublisherMapper {
             "images=#{images}, " +
             "start_time=#{startTime}, " +
             "end_time=#{endTime} " +
-            "WHERE id=#{id} AND publisher_stuID=#{publisherStuId}")
+            "WHERE id=#{id} AND publisher_stuID=#{publisherStuId} AND completion_status = 0")
     int updateTask(Task task);
 
     /**
@@ -64,8 +64,9 @@ public interface TaskPublisherMapper {
     int deleteTask(@Param("id") Long id, @Param("publisherStuId") String publisherStuId);
 
     /**
-     * 自动下架过期任务（当前时间超过截止时间）
+     * 自动下架过期任务（当前时间超过截止时间，且仍是无人接单的待接单任务）。
+     * 已接单、待确认、已完成、已评价的任务必须保留，否则历史与积分数据会丢失。
      */
-    @Update("DELETE FROM task WHERE end_time < #{now}")
+    @Update("DELETE FROM task WHERE end_time < #{now} AND completion_status = 0")
     int deleteExpiredTasks(@Param("now") LocalDateTime now);
 }

@@ -3,7 +3,6 @@ package com.campushelper.controller;
 import com.campushelper.DTO.UserLoginDTO;
 import com.campushelper.DTO.UserRegisterDTO;
 import com.campushelper.VO.UserLoginVO;
-import com.campushelper.common.UserContext;
 import com.campushelper.common.constants.JWTConstants;
 import com.campushelper.common.constants.UserRoleConstants;
 import com.campushelper.common.utils.JwtUtil;
@@ -41,12 +40,13 @@ public class UserController {
         User user = userService.login(userLoginDTO.getStuID(), userLoginDTO.getPassword());
 
         if(user == null){
-            return Result.error("wrong ID or password");
+            return Result.error(401, "学号或密码错误");
         }
 
         // 2. 生成JWT令牌
         Map<String, Object> claims = new HashMap<>();
         claims.put(JWTConstants.USER_ID, user.getStuID());
+        claims.put("role", user.getRole() == null ? UserRoleConstants.USER : user.getRole());
 
         String token = JwtUtil.createJWT(
                 jwtProperties.getAdminSecretKey(),
@@ -67,8 +67,6 @@ public class UserController {
         Map<String, Object> responseData = new HashMap<>();
         responseData.put("loginInfo", userLoginVO);
         responseData.put("reminders", reminders);
-
-        UserContext.setCurrentId(user.getStuID());
 
         return Result.success(responseData);
     }

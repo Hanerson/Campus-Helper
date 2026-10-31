@@ -1,4 +1,3 @@
-import React from 'react';
 import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
 import UserAuth from './pages/UserAuth';
 import Dashboard from './pages/Dashboard.jsx';
@@ -7,8 +6,11 @@ import TaskDetail from './pages/TaskDetail.jsx';
 import Profile from './pages/Profile.jsx';
 import TaskPublisher from './pages/TaskPublisher.jsx';
 import MonthlyRank from './pages/MonthlyRank.jsx';
+import Admin from './pages/Admin.jsx';
 import ProtectedRoute from './components/ProtectedRoute';
+import AdminRoute from './components/AdminRoute';
 import TodoList from './components/TodoList';
+import { ToastProvider } from './components/ui/Toast';
 
 // 路由配置
 const RootRouter = () => {
@@ -72,10 +74,21 @@ const RootRouter = () => {
             />
 
             <Route
-                path="/MonthlyRank"
+                path="/monthly-rank"
                 element={
                     <ProtectedRoute>
                         <MonthlyRank />
+                    </ProtectedRoute>
+                }
+            />
+
+            <Route
+                path="/admin"
+                element={
+                    <ProtectedRoute>
+                        <AdminRoute>
+                            <Admin />
+                        </AdminRoute>
                     </ProtectedRoute>
                 }
             />
@@ -87,11 +100,13 @@ const RootRouter = () => {
 
 export default function App() {
     return (
-        <BrowserRouter>
-            <div className="min-h-screen bg-white">
-                <RootRouter />
-                <TodoList />
-            </div>
-        </BrowserRouter>
+        <ToastProvider>
+            <BrowserRouter>
+                <div className="min-h-screen bg-canvas">
+                    <RootRouter />
+                    <TodoList />
+                </div>
+            </BrowserRouter>
+        </ToastProvider>
     );
 }

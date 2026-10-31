@@ -4,6 +4,8 @@ import com.campushelper.entity.UserProfile;
 import com.campushelper.mapper.UserProfileMapper;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.cache.annotation.CacheEvict;
+import org.springframework.cache.annotation.Cacheable;
 import org.springframework.stereotype.Service;
 
 import java.util.ArrayList;
@@ -24,6 +26,7 @@ public class LeaderboardService {
      * @param limit 返回数量
      * @return 排行榜数据
      */
+    @Cacheable(cacheNames = "leaderboard", key = "'board:' + #type + ':' + #limit")
     public Map<String, Object> getLeaderboard(String type, int limit) {
         Map<String, Object> result = new HashMap<>();
         List<UserProfile> users;
@@ -78,6 +81,7 @@ public class LeaderboardService {
     /**
      * 获取首页展示的TOP3（综合排名）
      */
+    @Cacheable(cacheNames = "leaderboard", key = "'top3'")
     public List<Map<String, Object>> getTop3ForHome() {
         List<UserProfile> topUsers = userProfileMapper.getTopByCompositeScore(3);
         List<Map<String, Object>> result = new ArrayList<>();
@@ -99,5 +103,9 @@ public class LeaderboardService {
         }
 
         return result;
+    }
+
+    @CacheEvict(cacheNames = "leaderboard", allEntries = true)
+    public void evictLeaderboards() {
     }
 }

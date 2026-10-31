@@ -1,511 +1,715 @@
-import React, { useState, useEffect, useRef } from "react";
+import { useRef, useState } from 'react';
 import {
+    CheckCircle,
+    Clock,
+    FileText,
+    Flame,
+    GraduationCap,
+    Loader2,
+    Lock,
+    LogOut,
     Mail,
     MapPin,
-    GraduationCap,
-    Lock,
-    Save,
-    FileText,
-    ArrowLeft,
-    LogOut,
-    Trash2,
-    Clock,
-    Flame,
-    Loader2,
-    CheckCircle
-} from "lucide-react";
-import { useNavigate } from "react-router-dom";
-import { profileAPI, taskPublisherAPI, taskCompletionAPI } from "../services/api"; // 引入发布方API
-import PageHeader from '../components/PageHeader';
+} from 'lucide-react';
+import { useNavigate } from 'react-router-dom';
+import { profileAPI, taskPublisherAPI, taskCompletionAPI } from '../services/api';
+import useApi from '../hooks/useApi';
+import AppHeader from '../components/AppHeader';
+import Avatar from '../components/ui/Avatar';
+import Dialog from '../components/ui/Dialog';
+import EmptyState from '../components/ui/EmptyState';
+import ErrorState from '../components/ui/ErrorState';
+import Pagination from '../components/ui/Pagination';
+import StatusPill from '../components/ui/StatusPill';
+import { useToast } from '../components/ui/Toast';
+import { formatDateTime, formatPrice } from '../utils/format';
+
+const PAGE_SIZE = 5;
+const MAX_AVATAR_BYTES = 5 * 1024 * 1024;
+
+const INPUT_CLASS =
+    'w-full border border-line bg-white px-3 py-2.5 text-ink disabled:bg-canvas disabled:text-muted focus:outline-none focus:border-brand';
+
+function CategoryBadge({ category }) {
+    return (
+        <span className="bg-brand-soft text-brand border border-line px-2 py-0.5 text-[10px] font-bold">
+            {category}
+        </span>
+    );
+}
+
+function UrgentBadge() {
+    return (
+        <span className="bg-red-50 text-red-700 border border-red-200 px-2 py-0.5 text-[10px] font-bold flex items-center gap-1">
+            <Flame size={10} /> 加急
+        </span>
+    );
+}
+
+/* 编辑名片：以 profile.stuId 作为 key 渲染，初始状态只创建一次。 */
+function ProfileForm({ profile, onSaved }) {
+    const toast = useToast();
+    const buildForm = () => ({
+        nickname: profile.nickname || '',
+        contactWex: profile.contactWex || '',
+        campus: profile.campus || '',
+        department: profile.department || '',
+        bio: profile.bio || '',
+    });
+    const [saved, setSaved] = useState(buildForm);
+    const [form, setForm] = useState(buildForm);
+    const [editing, setEditing] = useState(false);
+    const [saving, setSaving] = useState(false);
+
+    const dirty = JSON.stringify(form) !== JSON.stringify(saved);
+
+    const handleChange = (event) => {
+        const { name, value } = event.target;
+        setForm((prev) => ({ ...prev, [name]: value }));
+    };
+
+    const handleCancel = () => {
+        setForm(saved);
+        setEditing(false);
+    };
+
+    const handleSave = async () => {
+        if (saving) return;
+        if (!form.nickname.trim()) {
+            toast.error('请填写昵称');
+            return;
+        }
+        setSaving(true);
+        const next = {
+            nickname: form.nickname.trim(),
+            contactWex: form.contactWex.trim(),
+            campus: form.campus.trim(),
+            department: form.department.trim(),
+            bio: form.bio.trim(),
+        };
+        try {
+            await profileAPI.updateProfile({ stuId: profile.stuId, ...next });
+            setSaved(next);
+            setForm(next);
+            setEditing(false);
+            toast.success('个人资料更新成功');
+            onSaved();
+        } catch (err) {
+            toast.error(err?.message || '保存失败，请稍后重试');
+        } finally {
+            setSaving(false);
+        }
+    };
+
+    return (
+        <section className="p-6 md:p-8 space-y-4">
+            <div className="flex items-center justify-between gap-4 flex-wrap pb-4 border-b border-line">
+                <div>
+                    <h3 className="text-base font-bold text-ink">公开名片</h3>
+                    <p className="text-xs text-muted mt-1">这些信息会展示在你发布的任务中，方便同学了解你。</p>
+                </div>
+                {editing ? (
+                    <div className="flex items-center gap-2">
+                        <button
+                            type="button"
+                            onClick={handleCancel}
+                            disabled={saving}
+                            className="px-4 py-2 border border-line bg-white text-xs font-bold text-muted hover:bg-canvas transition disabled:opacity-50"
+                        >
+                            取消
+                        </button>
+                        <button
+                            type="button"
+                            onClick={handleSave}
+                            disabled={saving || !dirty}
+                            className="px-4 py-2 bg-brand text-white text-xs font-bold hover:bg-brand-hover transition disabled:opacity-50 disabled:cursor-not-allowed"
+                        >
+                            {saving ? '保存中…' : '保存修改'}
+                        </button>
+                    </div>
+                ) : (
+                    <button
+                        type="button"
+                        onClick={() => setEditing(true)}
+                        className="flex items-center gap-2 px-4 py-2 border border-brand text-brand text-xs font-bold hover:bg-brand-soft transition"
+                    >
+                        <FileText size={14} /> 编辑资料
+                    </button>
+                )}
+            </div>
+
+            <div className="space-y-4 text-xs">
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <div>
+                        <label className="block font-bold mb-1.5" htmlFor="nickname">昵称</label>
+                        <input
+                            id="nickname"
+                            type="text"
+                            name="nickname"
+                            disabled={!editing}
+                            value={form.nickname}
+                            onChange={handleChange}
+                            className={INPUT_CLASS}
+                        />
+                    </div>
+                    <div>
+                        <label className="block font-bold mb-1.5" htmlFor="contactWex">联系微信（仅接单同学可见）</label>
+                        <input
+                            id="contactWex"
+                            type="text"
+                            name="contactWex"
+                            disabled={!editing}
+                            value={form.contactWex}
+                            onChange={handleChange}
+                            className={INPUT_CLASS}
+                        />
+                    </div>
+                </div>
+
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <div>
+                        <label className="block font-bold mb-1.5" htmlFor="campus">常驻校区</label>
+                        <input
+                            id="campus"
+                            type="text"
+                            name="campus"
+                            disabled={!editing}
+                            value={form.campus}
+                            onChange={handleChange}
+                            className={INPUT_CLASS}
+                        />
+                    </div>
+                    <div>
+                        <label className="block font-bold mb-1.5" htmlFor="department">就读院系</label>
+                        <input
+                            id="department"
+                            type="text"
+                            name="department"
+                            disabled={!editing}
+                            value={form.department}
+                            onChange={handleChange}
+                            className={INPUT_CLASS}
+                        />
+                    </div>
+                </div>
+
+                <div>
+                    <label className="block font-bold mb-1.5" htmlFor="bio">个人简介</label>
+                    <textarea
+                        id="bio"
+                        name="bio"
+                        rows="3"
+                        disabled={!editing}
+                        value={form.bio}
+                        onChange={handleChange}
+                        className={`${INPUT_CLASS} resize-none leading-relaxed`}
+                    />
+                </div>
+            </div>
+
+            {editing && dirty && (
+                <p className="text-[11px] text-muted">有未保存的修改。</p>
+            )}
+        </section>
+    );
+}
 
 export default function Profile() {
     const navigate = useNavigate();
-    const [isEditing, setIsEditing] = useState(false);
-    const [loading, setLoading] = useState(true);
-    const [uploading, setUploading] = useState(false);
-    const fileInputRef = useRef(null);
+    const toast = useToast();
+    const avatarInputRef = useRef(null);
 
-    // 静态南京大学校园全景大图
-    const njuStaticBanner = "https://images.unsplash.com/photo-1562774053-701939374585?q=80&w=2000";
-
-    // 用户资料
-    const [profileData, setProfileData] = useState({
-        stuId: "",
-        email: "",
-        nickname: "",
-        avatarUrl: "",
-        campus: "",
-        department: "",
-        bio: "",
-        contactWex: "",
-        score: 0,
-        tasksCompleted: 0,
-        ranking: "暂无"
-    });
-
-    // --- "我发布的任务" 动态后端数据状态 ---
-    const [myTasks, setMyTasks] = useState([]);
-    const [tasksLoading, setTasksLoading] = useState(true);
     const [pageNum, setPageNum] = useState(1);
-    const [pageSize] = useState(5); // 空间右侧紧凑，每页设置5条即可
-    const [totalTasks, setTotalTasks] = useState(0);
-    
-    // --- "我接的任务" 相关状态 ---
-    const [pendingConfirmTasks, setPendingConfirmTasks] = useState([]); // 待确认的任务（作为发布人）
-    const [acceptedTasks, setAcceptedTasks] = useState([]); // 进行中的任务（作为接单人）
-    const [confirmingTasks, setConfirmingTasks] = useState(new Set()); // 正在确认的任务ID集合
+    const [uploadingAvatar, setUploadingAvatar] = useState(false);
+    const [actingId, setActingId] = useState(null);
+    const [revokeTask, setRevokeTask] = useState(null);
+    const [logoutOpen, setLogoutOpen] = useState(false);
 
-    // 效应一：载入个人基本资料
-    useEffect(() => {
-        const fetchProfile = async () => {
-            try {
-                const result = await profileAPI.getProfile();
-                if (result.code === 200 && result.data) {
-                    setProfileData({
-                        ...result.data,
-                        email: (result.data.stuId || localStorage.getItem("current_stuId")) + "@nju.edu.cn",
-                        ranking: "暂无排名"
-                    });
-                }
-            } catch (err) {
-                console.error("获取资料失败", err);
-            } finally {
-                setLoading(false);
-            }
-        };
-        fetchProfile();
-    }, []);
+    const profileApi = useApi(() => profileAPI.getProfile(), []);
+    const tasksApi = useApi(
+        () => taskPublisherAPI.getMyTasks({ pageNum, pageSize: PAGE_SIZE }),
+        [pageNum],
+    );
+    const remindersApi = useApi(() => taskCompletionAPI.getLoginReminders(), []);
 
-    // 效应二：根据页码拉取“我发布的任务”数据
-    const fetchMyTasks = async () => {
-        setTasksLoading(true);
-        try {
-            const result = await taskPublisherAPI.getMyTasks({ pageNum, pageSize });
-            if (result.code === 200 && result.data) {
-                // 对应你的 Result<Map<String, Object>>，通常 PageInfo 的结果叫 list 和 total
-                setMyTasks(result.data.list || []);
-                setTotalTasks(result.data.total || 0);
-            }
-        } catch (err) {
-            console.error("同步我的发布列表失败", err);
-        } finally {
-            setTasksLoading(false);
-        }
-    };
+    const profile = profileApi.data?.data ?? null;
+    const tasks = tasksApi.data?.data?.list ?? [];
+    const total = tasksApi.data?.data?.total ?? 0;
+    const totalPages = Math.ceil(total / PAGE_SIZE);
+    const reminders = remindersApi.data?.data ?? null;
+    const pendingConfirmTasks = reminders?.pendingConfirmTasks ?? [];
+    const acceptedTasks = reminders?.acceptedTasks ?? [];
 
-    useEffect(() => {
-        fetchMyTasks();
-    }, [pageNum]);
-
-    // 效应三：获取待处理任务（登录提醒）
-    useEffect(() => {
-        const fetchPendingTasks = async () => {
-            try {
-                const result = await taskCompletionAPI.getLoginReminders();
-                if (result.code === 200 && result.data) {
-                    setPendingConfirmTasks(result.data.pendingConfirmTasks || []);
-                    setAcceptedTasks(result.data.acceptedTasks || []);
-                }
-            } catch (err) {
-                console.error('获取待处理任务失败', err);
-            }
-        };
-        
-        fetchPendingTasks();
-    }, []);
-
-    // 输入框修改
-    const handleInputChange = (e) => {
-        const { name, value } = e.target;
-        setProfileData(prev => ({ ...prev, [name]: value }));
-    };
-
-    // 保存资料修改
-    const handleSave = async () => {
-        try {
-            const result = await profileAPI.updateProfile({
-                stuId: profileData.stuId,
-                nickname: profileData.nickname,
-                campus: profileData.campus,
-                department: profileData.department,
-                bio: profileData.bio,
-                contactWex: profileData.contactWex
-            });
-
-            if (result.code === 200) {
-                alert("个人资料更新成功！");
-                setIsEditing(false);
-            }
-        } catch (err) {
-            console.error("保存失败", err);
-        }
-    };
-
-    // 头像处理
-    const handleAvatarClick = () => { fileInputRef.current.click(); };
-    const handleAvatarChange = async (e) => {
-        const file = e.target.files[0];
-        if (!file || !file.type.startsWith('image/') || file.size > 5 * 1024 * 1024) {
-            alert('请选择小于5MB的有效图片文件');
+    const handleAvatarChange = async (event) => {
+        const file = event.target.files?.[0];
+        event.target.value = '';
+        if (!file) return;
+        if (!file.type.startsWith('image/')) {
+            toast.error('请选择图片文件');
             return;
         }
-        setUploading(true);
+        if (file.size > MAX_AVATAR_BYTES) {
+            toast.error('头像图片不能超过 5MB');
+            return;
+        }
+        setUploadingAvatar(true);
         try {
             const result = await profileAPI.uploadAvatar(file);
-            if (result.code === 200 && result.data) {
-                setProfileData(prev => ({ ...prev, avatarUrl: result.data }));
-                alert('头像上传成功！');
-            }
+            if (!result?.data) throw new Error('头像上传失败，请重试');
+            toast.success('头像上传成功');
+            profileApi.reload();
         } catch (err) {
-            console.error('头像上传失败', err);
+            toast.error(err?.message || '头像上传失败，请重试');
         } finally {
-            setUploading(false);
-            e.target.value = '';
-        }
-    };
-
-    // 执行删除任务
-    const handleDeleteTask = async (id, title) => {
-        if (!window.confirm(`确定要撤销并彻底删除互助任务【${title}】吗？此操作无法恢复。`)) {
-            return;
-        }
-        try {
-            const result = await taskPublisherAPI.deleteTask(id);
-            if (result.code === 200) {
-                alert("任务删除成功");
-                // 如果当前页只有一条且不为第一页，则自动退回上一页
-                if (myTasks.length === 1 && pageNum > 1) {
-                    setPageNum(p => p - 1);
-                } else {
-                    fetchMyTasks(); // 原地刷新
-                }
-            } else {
-                alert(result.msg || "删除失败");
-            }
-        } catch (err) {
-            console.error("删除任务异常", err);
+            setUploadingAvatar(false);
         }
     };
 
     const handleLogout = () => {
-        if (!window.confirm('确定要退出登录吗？')) return;
+        setLogoutOpen(false);
         localStorage.clear();
         navigate('/login');
     };
 
-    // 发布人确认任务完成
     const handleConfirmTask = async (taskId) => {
-        if (confirmingTasks.has(taskId)) return;
-        
+        if (actingId) return;
+        setActingId(taskId);
         try {
-            setConfirmingTasks(prev => new Set([...prev, taskId]));
-            
             const result = await taskCompletionAPI.confirmTaskCompletion(taskId);
-            
-            if (result.code === 200 && result.data.success) {
-                alert(`任务完成确认成功！接单人获得 ${result.data.scoreEarned} 积分`);
-                
-                // 从列表中移除该任务
-                setPendingConfirmTasks(prev => prev.filter(t => t.id !== taskId));
-                
-                // 刷新用户资料（积分可能变化）
-                const profileResult = await profileAPI.getProfile();
-                if (profileResult.code === 200 && profileResult.data) {
-                    setProfileData(prev => ({
-                        ...prev,
-                        score: profileResult.data.score,
-                        tasksCompleted: profileResult.data.tasksCompleted
-                    }));
-                }
-            } else {
-                alert(result.msg || '确认失败');
-            }
-        } catch (error) {
-            console.error('确认任务完成失败:', error);
+            const payload = result?.data ?? {};
+            if (payload.success === false) throw new Error(payload.message || '确认失败');
+            toast.success(
+                payload.scoreEarned != null
+                    ? `任务确认完成，接单人获得 ${payload.scoreEarned} 积分`
+                    : (payload.message || '任务确认完成'),
+            );
+            remindersApi.reload();
+            profileApi.reload();
+            tasksApi.reload();
+        } catch (err) {
+            toast.error(err?.message || '确认失败，请稍后重试');
         } finally {
-            setConfirmingTasks(prev => {
-                const newSet = new Set(prev);
-                newSet.delete(taskId);
-                return newSet;
-            });
+            setActingId(null);
         }
     };
 
-    // 接单人标记任务为待确认
     const handleMarkCompleted = async (taskId) => {
+        if (actingId) return;
+        setActingId(taskId);
         try {
             const result = await taskCompletionAPI.markTaskAsPendingConfirm(taskId);
-            
-            if (result.code === 200 && result.data.success) {
-                alert('已标记为待确认，等待发布人确认');
-                
-                // 更新任务状态
-                setAcceptedTasks(prev => 
-                    prev.map(t => 
-                        t.id === taskId ? { ...t, acceptanceStatus: 1 } : t
-                    )
-                );
-            } else {
-                alert(result.msg || '操作失败');
-            }
-        } catch (error) {
-            console.error('标记任务失败:', error);
+            const payload = result?.data ?? {};
+            if (payload.success === false) throw new Error(payload.message || '操作失败');
+            toast.success(payload.message || '已标记为待确认，等待发布人确认');
+            remindersApi.reload();
+        } catch (err) {
+            toast.error(err?.message || '操作失败，请稍后重试');
+        } finally {
+            setActingId(null);
         }
     };
 
-    const totalPages = Math.ceil(totalTasks / pageSize);
+    const handleRevoke = async () => {
+        if (!revokeTask || actingId) return;
+        const task = revokeTask;
+        setActingId(task.id);
+        try {
+            await taskPublisherAPI.deleteTask(task.id);
+            toast.success('任务已撤销');
+            setRevokeTask(null);
+            if (tasks.length === 1 && pageNum > 1) {
+                setPageNum((page) => page - 1);
+            } else {
+                tasksApi.reload();
+            }
+            remindersApi.reload();
+        } catch (err) {
+            toast.error(err?.message || '撤销失败，请稍后重试');
+        } finally {
+            setActingId(null);
+        }
+    };
 
-    if (loading) {
+    if (profileApi.loading) {
         return (
-            <div className="min-h-screen bg-[#F7F7F5] flex items-center justify-center">
-                <div className="text-sm font-bold text-gray-500">同步统一身份凭证中...</div>
+            <div className="min-h-screen bg-canvas text-ink font-sans">
+                <AppHeader title="个人中心" backTo="/dashboard" />
+                <main className="px-6 md:px-16 -mt-6 relative z-10 max-w-6xl mx-auto">
+                    <div className="border border-line bg-white p-20 flex flex-col items-center justify-center gap-3 text-sm text-muted">
+                        <Loader2 className="animate-spin text-brand" size={24} />
+                        正在加载个人资料…
+                    </div>
+                </main>
+            </div>
+        );
+    }
+
+    if (profileApi.error) {
+        return (
+            <div className="min-h-screen bg-canvas text-ink font-sans pb-20">
+                <AppHeader title="个人中心" backTo="/dashboard" />
+                <main className="px-6 md:px-16 -mt-6 relative z-10 max-w-6xl mx-auto">
+                    <div className="border border-line bg-white shadow-sm">
+                        <ErrorState
+                            message={profileApi.error.message || '个人资料加载失败'}
+                            onRetry={profileApi.reload}
+                        />
+                    </div>
+                </main>
+            </div>
+        );
+    }
+
+    if (!profile) {
+        return (
+            <div className="min-h-screen bg-canvas text-ink font-sans pb-20">
+                <AppHeader title="个人中心" backTo="/dashboard" />
+                <main className="px-6 md:px-16 -mt-6 relative z-10 max-w-6xl mx-auto">
+                    <div className="border border-line bg-white shadow-sm">
+                        <EmptyState
+                            title="未获取到个人资料"
+                            hint="请稍后重试，或重新登录后再试。"
+                            action={
+                                <button
+                                    type="button"
+                                    onClick={profileApi.reload}
+                                    className="mt-2 px-4 py-2 bg-brand text-white text-sm font-bold hover:bg-brand-hover transition"
+                                >
+                                    重新加载
+                                </button>
+                            }
+                        />
+                    </div>
+                </main>
             </div>
         );
     }
 
     return (
-        <div className="min-h-screen bg-[#F7F7F5] text-[#1F1F1F] font-sans overflow-x-hidden">
+        <div className="min-h-screen bg-canvas text-ink font-sans pb-20 overflow-x-hidden">
+            <AppHeader title="个人中心" backTo="/dashboard" />
 
-            {/* 顶部导航 */}
-            <PageHeader 
-                subtitle="个人中心"
-                backTo="/dashboard"
-            />
-
-            {/* --- SECTION 1: 顶部学校静态全景栏 --- */}
-            <section className="relative h-[40vh] min-h-[380px] overflow-hidden bg-gray-900">
-                <img src={njuStaticBanner} alt="南京大学" className="absolute inset-0 w-full h-full object-cover opacity-90" />
-                <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/30 to-black/10" />
-
-                <div className="absolute top-0 left-0 w-full z-20 h-20 px-6 md:px-16 flex items-center justify-between">
-                    {/* 占位元素，保持布局平衡 */}
-                    <div></div>
-                </div>
-
-                <div className="relative z-10 h-full flex items-end px-6 md:px-16 pb-12">
-                    <div className="flex flex-col md:flex-row md:items-end justify-between w-full gap-6">
-                        <div>
-                            <h1 className="text-white text-4xl font-bold tracking-wide">{profileData.nickname} 的个人空间</h1>
-                            <p className="mt-2 text-white/70 text-sm max-w-xl">诚朴雄伟 · 励学敦行 — 展现南大学子的互助风采</p>
-                        </div>
-                        <div className="flex gap-4 bg-black/50 backdrop-blur-xl border border-white/10 p-4 text-white">
-                            <div className="px-4 border-r border-white/20">
-                                <div className="text-xs text-white/50">平台总积分</div>
-                                <div className="text-xl font-bold mt-1 text-yellow-400">{profileData.score}</div>
-                            </div>
-                            <div className="px-4">
-                                <div className="text-xs text-white/50">完成互助次数</div>
-                                <div className="text-xl font-bold mt-1 text-purple-300">{profileData.tasksCompleted || 0} 次</div>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-            </section>
-
-            {/* --- SECTION 2: 主体信息栅格流 --- */}
-            <main className="px-6 md:px-16 py-12 max-w-7xl mx-auto">
-                <div className="grid grid-cols-12 border border-[#E8E5EC] bg-white">
-
-                    {/* 左侧静态实名名片面板 */}
-                    <div className="col-span-12 lg:col-span-4 border-b lg:border-b-0 lg:border-r border-[#E8E5EC] p-8 md:p-10 bg-[#FAFAFA]">
-                        <div className="flex flex-col items-center text-center pb-8 border-b border-[#E8E5EC]">
-                            <div
-                                className="w-24 h-24 p-0.5 border border-[#5A2A83] bg-white cursor-pointer hover:opacity-90 transition relative group"
-                                onClick={handleAvatarClick}
+            <main className="px-6 md:px-16 -mt-6 relative z-10 max-w-7xl mx-auto">
+                <div className="grid grid-cols-12 border border-line bg-white divide-y divide-line lg:divide-y-0 lg:divide-x shadow-sm">
+                    {/* 左侧：身份名片 */}
+                    <aside className="col-span-12 lg:col-span-4 p-6 md:p-8 bg-canvas space-y-6">
+                        <div className="flex flex-col items-center text-center pb-6 border-b border-line">
+                            <button
+                                type="button"
+                                onClick={() => avatarInputRef.current.click()}
+                                disabled={uploadingAvatar}
+                                aria-label="更换头像"
+                                className="relative border border-brand bg-white hover:opacity-90 transition disabled:cursor-wait"
                             >
-                                <img src={profileData.avatarUrl || `https://api.dicebear.com/7.x/avataaars/svg?seed=${profileData.stuId}`} alt="Avatar" className="w-full h-full object-cover" />
-                                {uploading && <div className="absolute inset-0 bg-black/60 flex items-center justify-center text-white text-[10px]">传输中...</div>}
-                            </div>
-                            <input ref={fileInputRef} type="file" accept="image/*" onChange={handleAvatarChange} className="hidden" />
-                            <h2 className="text-xl font-bold mt-4">{profileData.nickname}</h2>
-                            <p className="text-gray-400 text-xs mt-1 font-mono">ID: {profileData.stuId}</p>
-                        </div>
-
-                        <div className="py-6 space-y-4 border-b border-[#E8E5EC] text-xs text-[#444]">
-                            <div className="flex items-center gap-3"><GraduationCap size={16} className="text-[#5A2A83]" /><span>院系：{profileData.department || "未指定"}</span></div>
-                            <div className="flex items-center gap-3"><MapPin size={16} className="text-[#5A2A83]" /><span>常驻：{profileData.campus || "未指定"}</span></div>
-                            <div className="flex items-center gap-3"><Mail size={16} className="text-[#5A2A83]" /><span className="font-mono">{profileData.email}</span></div>
-                        </div>
-
-                        <div className="pt-6">
-                            <h3 className="text-xs font-bold text-gray-400 mb-3 flex items-center gap-2"><Lock size={14} />凭证安全与状态</h3>
-                            <div className="space-y-2 text-xs">
-                                <div className="p-3.5 bg-white border border-[#E8E5EC] flex justify-between items-center">
-                                    <div><span className="text-gray-400 block text-[10px]">实名认证</span><span className="font-bold">南大统一身份认证</span></div>
-                                </div>
-                                <div className="p-3.5 bg-white border border-[#E8E5EC] flex justify-between items-center">
-                                    <div><span className="text-gray-400 block text-[10px]">统一密码</span><span className="font-mono text-gray-300">••••••••</span></div>
-                                    <button className="text-[#5A2A83] font-bold">修改</button>
-                                </div>
-                                <div className="p-3.5 bg-white border border-[#E8E5EC] flex justify-between items-center">
-                                    <span className="font-medium text-green-600">正常联通</span>
-                                    <button onClick={handleLogout} className="text-red-600 font-bold flex items-center gap-1"><LogOut size={12} />退出</button>
-                                </div>
-                            </div>
-                        </div>
-                    </div>
-
-                    {/* 右侧：自由编辑资料 + 【我发布的任务】 */}
-                    <div className="col-span-12 lg:col-span-8 flex flex-col">
-
-                        {/* 编辑名片区域 */}
-                        <div className="p-8 md:p-10 border-b border-[#E8E5EC]">
-                            <div className="flex items-center justify-between mb-6 pb-4 border-b border-[#E8E5EC]">
-                                <div>
-                                    <h3 className="text-xl font-bold">公开自由名片</h3>
-                                    <p className="text-xs text-gray-400 mt-1">控制你在互助大厅内被其他同学检索时的视觉名片</p>
-                                </div>
-                                {isEditing ? (
-                                    <button onClick={handleSave} className="flex items-center gap-2 px-5 py-2 bg-[#5A2A83] text-white font-bold text-xs transition"><Save size={14} />保存修改</button>
-                                ) : (
-                                    <button onClick={() => setIsEditing(true)} className="flex items-center gap-2 px-5 py-2 border border-[#5A2A83] text-[#5A2A83] font-bold text-xs hover:bg-[#FAF8FC] transition"><FileText size={14} />编辑资料</button>
+                                <Avatar
+                                    stuId={profile.stuId}
+                                    nickname={profile.nickname}
+                                    src={profile.avatarUrl}
+                                    size={96}
+                                />
+                                {uploadingAvatar && (
+                                    <span className="absolute inset-0 bg-ink/60 text-white text-[11px] flex items-center justify-center">
+                                        上传中…
+                                    </span>
                                 )}
-                            </div>
+                            </button>
+                            <input
+                                ref={avatarInputRef}
+                                type="file"
+                                accept="image/*"
+                                onChange={handleAvatarChange}
+                                className="hidden"
+                            />
+                            <h2 className="text-xl font-bold mt-4">{profile.nickname}</h2>
+                            <p className="text-muted text-xs mt-1 font-mono">学号：{profile.stuId}</p>
+                            <p className="text-[11px] text-muted mt-1">点击头像可以更换</p>
+                        </div>
 
-                            <div className="space-y-4 text-xs">
-                                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                                    <div>
-                                        <label className="block font-bold mb-1.5">空间昵称</label>
-                                        <input type="text" name="nickname" disabled={!isEditing} value={profileData.nickname} onChange={handleInputChange} className="w-full border border-[#E8E5EC] bg-[#FBFAFC] px-3 py-2.5 disabled:opacity-60" />
-                                    </div>
-                                    <div>
-                                        <label className="block font-bold mb-1.5">联系微信 (仅接单方可见)</label>
-                                        <input type="text" name="contactWex" disabled={!isEditing} value={profileData.contactWex || ''} onChange={handleInputChange} className="w-full border border-[#E8E5EC] bg-[#FBFAFC] px-3 py-2.5 disabled:opacity-60" />
-                                    </div>
-                                </div>
-                                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                                    <div>
-                                        <label className="block font-bold mb-1.5">常驻校区</label>
-                                        <input type="text" name="campus" disabled={!isEditing} value={profileData.campus || ''} onChange={handleInputChange} className="w-full border border-[#E8E5EC] bg-[#FBFAFC] px-3 py-2.5 disabled:opacity-60" />
-                                    </div>
-                                    <div>
-                                        <label className="block font-bold mb-1.5">就读院系</label>
-                                        <input type="text" name="department" disabled={!isEditing} value={profileData.department || ''} onChange={handleInputChange} className="w-full border border-[#E8E5EC] bg-[#FBFAFC] px-3 py-2.5 disabled:opacity-60" />
-                                    </div>
-                                </div>
-                                <div>
-                                    <label className="block font-bold mb-1.5">长简介/个性签名说明</label>
-                                    <textarea name="bio" disabled={!isEditing} rows="3" value={profileData.bio || ''} onChange={handleInputChange} className="w-full border border-[#E8E5EC] bg-[#FBFAFC] px-3 py-2.5 disabled:opacity-60 resize-none leading-relaxed" />
-                                </div>
+                        <div className="grid grid-cols-2 gap-3 text-center">
+                            <div className="border border-line bg-white p-3">
+                                <div className="text-[11px] text-muted">平台积分</div>
+                                <div className="text-xl font-black text-brand mt-1">{profile.score ?? 0}</div>
+                            </div>
+                            <div className="border border-line bg-white p-3">
+                                <div className="text-[11px] text-muted">完成互助</div>
+                                <div className="text-xl font-black text-brand mt-1">{profile.tasksCompleted ?? 0} 次</div>
                             </div>
                         </div>
+
+                        <div className="space-y-3 text-xs text-ink">
+                            <div className="flex items-center gap-3">
+                                <GraduationCap size={16} className="text-brand" />
+                                院系：{profile.department || '未指定'}
+                            </div>
+                            <div className="flex items-center gap-3">
+                                <MapPin size={16} className="text-brand" />
+                                常驻校区：{profile.campus || '未指定'}
+                            </div>
+                            <div className="flex items-center gap-3">
+                                <Mail size={16} className="text-brand" />
+                                邮箱：{profile.stuId ? `${profile.stuId}@nju.edu.cn` : '未设置'}
+                            </div>
+                        </div>
+
+                        <div className="pt-4 border-t border-line space-y-3">
+                            <h3 className="text-xs font-bold text-muted flex items-center gap-2">
+                                <Lock size={14} /> 账号与安全
+                            </h3>
+                            <div className="border border-line bg-white p-3 text-xs flex justify-between items-center">
+                                <span className="text-muted">实名认证</span>
+                                <span className="font-bold text-ink">南大统一身份认证</span>
+                            </div>
+                            <button
+                                type="button"
+                                onClick={() => setLogoutOpen(true)}
+                                className="w-full flex items-center justify-center gap-1.5 px-3 py-2.5 border border-red-200 text-red-700 text-xs font-bold hover:bg-red-50 transition"
+                            >
+                                <LogOut size={14} /> 退出登录
+                            </button>
+                        </div>
+                    </aside>
+
+                    {/* 右侧：资料编辑与任务面板 */}
+                    <div className="col-span-12 lg:col-span-8 flex flex-col divide-y divide-line">
+                        <ProfileForm key={profile.stuId} profile={profile} onSaved={profileApi.reload} />
+
+                        {remindersApi.loading && (
+                            <div className="px-6 md:px-8 py-4 text-xs text-muted flex items-center gap-2">
+                                <Loader2 className="animate-spin text-brand" size={14} />
+                                正在加载待处理任务…
+                            </div>
+                        )}
+
+                        {remindersApi.error && (
+                            <div className="px-6 md:px-8 py-4 flex items-center justify-between gap-4 text-xs">
+                                <span className="text-red-600">
+                                    {remindersApi.error.message || '待处理任务加载失败'}
+                                </span>
+                                <button
+                                    type="button"
+                                    onClick={remindersApi.reload}
+                                    className="px-3 py-1.5 border border-line bg-white font-bold text-ink hover:bg-brand-soft transition"
+                                >
+                                    重试
+                                </button>
+                            </div>
+                        )}
 
                         {/* 待确认完成的任务（作为发布人） */}
                         {pendingConfirmTasks.length > 0 && (
-                            <div className="p-8 md:p-10 border-b border-[#E8E5EC] bg-green-50/30">
-                                <div className="flex items-center justify-between mb-6">
-                                    <h3 className="text-lg font-bold tracking-wide flex items-center gap-2">
-                                        <CheckCircle size={18} className="text-green-600" />
-                                        待确认完成的任务 ({pendingConfirmTasks.length})
+                            <section className="p-6 md:p-8 space-y-4">
+                                <div className="space-y-1">
+                                    <h3 className="text-base font-bold text-ink flex items-center gap-2">
+                                        <CheckCircle size={18} className="text-brand" />
+                                        待确认完成的任务（{pendingConfirmTasks.length}）
                                     </h3>
+                                    <p className="text-xs text-muted">接单人已标记完成，确认后将为对方结算积分。</p>
                                 </div>
-                                <p className="text-xs text-gray-600 mb-4">以下任务的接单人已标记完成，请确认后为他们结算积分</p>
 
                                 <div className="space-y-3">
                                     {pendingConfirmTasks.map((task) => (
-                                        <div
-                                            key={task.id}
-                                            className="border border-green-200 bg-white rounded-lg p-4 hover:border-green-400 transition-colors"
-                                        >
-                                            <div className="flex items-start justify-between gap-4">
-                                                <div className="flex-1 space-y-2">
-                                                    <div className="flex items-center gap-2 flex-wrap">
-                                                        {task.isUrgent === 1 && (
-                                                            <span className="bg-red-50 text-red-600 px-1.5 py-0.5 text-[10px] font-bold flex items-center gap-0.5">
-                                                                <Flame size={10} /> 加急
-                                                            </span>
-                                                        )}
-                                                        <span className="bg-[#F3EDF8] text-[#5A2A83] px-1.5 py-0.5 text-[10px] font-bold">
-                                                            {task.category}
-                                                        </span>
-                                                        <span className="text-xs font-bold text-[#5A2A83] font-mono">{task.price}</span>
-                                                    </div>
-                                                    <h4
-                                                        onClick={() => navigate(`/taskhall/${task.id}`)}
-                                                        className="text-sm font-bold text-[#1F1F1F] hover:text-[#5A2A83] transition cursor-pointer"
-                                                    >
-                                                        {task.title}
-                                                    </h4>
-                                                    <div className="flex items-center gap-4 text-[11px] text-gray-500">
-                                                        <span>接单人: {task.accepterStuId}</span>
-                                                        <span className="flex items-center gap-1"><MapPin size={12} /> {task.location}</span>
-                                                    </div>
-                                                </div>
-
+                                        <div key={task.id} className="border border-line p-4 space-y-2">
+                                            <div className="flex flex-wrap items-center gap-2">
+                                                {Number(task.isUrgent) === 1 && <UrgentBadge />}
+                                                <CategoryBadge category={task.category} />
+                                                <span className="text-xs font-bold text-brand font-mono">{formatPrice(task.price)}</span>
+                                                <StatusPill status={task.completionStatus} />
+                                            </div>
+                                            <button
+                                                type="button"
+                                                onClick={() => navigate(`/taskhall/${task.id}`)}
+                                                className="text-sm font-bold text-ink hover:text-brand transition text-left"
+                                            >
+                                                {task.title}
+                                            </button>
+                                            <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-[11px] text-muted">
+                                                <span>接单人：{task.accepterStuId || '未填写'}</span>
+                                                <span className="flex items-center gap-1">
+                                                    <MapPin size={12} /> {task.location || '未填写'}
+                                                </span>
+                                                <span className="flex items-center gap-1">
+                                                    <Clock size={12} /> 截止：{formatDateTime(task.endTime)}
+                                                </span>
+                                            </div>
+                                            <div className="flex justify-end">
                                                 <button
+                                                    type="button"
                                                     onClick={() => handleConfirmTask(task.id)}
-                                                    disabled={confirmingTasks.has(task.id)}
-                                                    className="px-4 py-2 bg-green-600 text-white text-sm font-bold rounded hover:bg-green-700 transition-colors disabled:opacity-50 disabled:cursor-not-allowed whitespace-nowrap"
+                                                    disabled={Boolean(actingId)}
+                                                    className="px-4 py-2 bg-brand text-white text-sm font-bold hover:bg-brand-hover transition disabled:opacity-50 disabled:cursor-not-allowed"
                                                 >
-                                                    {confirmingTasks.has(task.id) ? '处理中...' : '确认完成'}
+                                                    {actingId === task.id ? '处理中…' : '确认完成'}
                                                 </button>
                                             </div>
                                         </div>
                                     ))}
                                 </div>
-                            </div>
+                            </section>
                         )}
 
-                        {/* 进行中的任务（作为接单人） */}
+                        {/* 我接受的任务（作为接单人） */}
                         {acceptedTasks.length > 0 && (
-                            <div className="p-8 md:p-10 border-b border-[#E8E5EC] bg-blue-50/30">
-                                <div className="flex items-center justify-between mb-6">
-                                    <h3 className="text-lg font-bold tracking-wide flex items-center gap-2">
-                                        <Clock size={18} className="text-blue-600" />
-                                        我接受的任务 ({acceptedTasks.length})
+                            <section className="p-6 md:p-8 space-y-4">
+                                <div className="space-y-1">
+                                    <h3 className="text-base font-bold text-ink flex items-center gap-2">
+                                        <Clock size={18} className="text-brand" />
+                                        我接受的任务（{acceptedTasks.length}）
                                     </h3>
+                                    <p className="text-xs text-muted">完成后请点击「标记完成」，等待发布人确认。</p>
                                 </div>
-                                <p className="text-xs text-gray-600 mb-4">完成后请点击“标记完成”，等待发布人确认</p>
 
                                 <div className="space-y-3">
                                     {acceptedTasks.map((task) => {
-                                        const isPendingConfirm = task.acceptanceStatus === 1;
-                                        
+                                        const isPendingConfirm = Number(task.acceptanceStatus) === 1;
+                                        return (
+                                            <div key={task.id} className="border border-line p-4 space-y-2">
+                                                <div className="flex flex-wrap items-center gap-2">
+                                                    {Number(task.isUrgent) === 1 && <UrgentBadge />}
+                                                    <CategoryBadge category={task.category} />
+                                                    <span className="text-xs font-bold text-brand font-mono">{formatPrice(task.price)}</span>
+                                                    {isPendingConfirm ? (
+                                                        <span className="bg-amber-50 text-amber-700 border border-amber-200 px-2 py-0.5 text-[10px] font-bold">
+                                                            待确认
+                                                        </span>
+                                                    ) : (
+                                                        <span className="bg-brand-soft text-brand border border-line px-2 py-0.5 text-[10px] font-bold">
+                                                            进行中
+                                                        </span>
+                                                    )}
+                                                </div>
+                                                <button
+                                                    type="button"
+                                                    onClick={() => navigate(`/taskhall/${task.id}`)}
+                                                    className="text-sm font-bold text-ink hover:text-brand transition text-left"
+                                                >
+                                                    {task.title}
+                                                </button>
+                                                <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-[11px] text-muted">
+                                                    <span>发布人：{task.publisherStuId || '未填写'}</span>
+                                                    <span className="flex items-center gap-1">
+                                                        <MapPin size={12} /> {task.location || '未填写'}
+                                                    </span>
+                                                    <span className="flex items-center gap-1">
+                                                        <Clock size={12} /> 截止：{formatDateTime(task.endTime)}
+                                                    </span>
+                                                </div>
+                                                {!isPendingConfirm && (
+                                                    <div className="flex justify-end">
+                                                        <button
+                                                            type="button"
+                                                            onClick={() => handleMarkCompleted(task.id)}
+                                                            disabled={Boolean(actingId)}
+                                                            className="px-4 py-2 border border-brand text-brand text-sm font-bold hover:bg-brand-soft transition disabled:opacity-50 disabled:cursor-not-allowed"
+                                                        >
+                                                            {actingId === task.id ? '处理中…' : '标记完成'}
+                                                        </button>
+                                                    </div>
+                                                )}
+                                            </div>
+                                        );
+                                    })}
+                                </div>
+                            </section>
+                        )}
+
+                        {/* 我发布的任务 */}
+                        <section className="p-6 md:p-8 space-y-4 flex-1">
+                            <div className="flex items-center justify-between gap-4 flex-wrap">
+                                <h3 className="text-base font-bold text-ink flex items-center gap-2">
+                                    <FileText size={18} className="text-brand" />
+                                    我发布的任务（{total}）
+                                </h3>
+                                <button
+                                    type="button"
+                                    onClick={() => navigate('/taskpublisher')}
+                                    className="px-4 py-2 bg-brand text-white text-xs font-bold hover:bg-brand-hover transition"
+                                >
+                                    + 发布新任务
+                                </button>
+                            </div>
+
+                            {tasksApi.loading ? (
+                                <div className="py-12 text-center text-xs text-muted flex items-center justify-center gap-2">
+                                    <Loader2 className="animate-spin text-brand" size={14} />
+                                    正在加载我发布的任务…
+                                </div>
+                            ) : tasksApi.error ? (
+                                <ErrorState
+                                    message={tasksApi.error.message || '我发布的任务加载失败'}
+                                    onRetry={tasksApi.reload}
+                                />
+                            ) : tasks.length === 0 ? (
+                                <EmptyState
+                                    title="还没有发布过任务"
+                                    hint="发布一个互助任务，让同学来帮你。"
+                                    action={
+                                        <button
+                                            type="button"
+                                            onClick={() => navigate('/taskpublisher')}
+                                            className="mt-2 px-4 py-2 bg-brand text-white text-sm font-bold hover:bg-brand-hover transition"
+                                        >
+                                            发布任务
+                                        </button>
+                                    }
+                                />
+                            ) : (
+                                <div className="border-t border-line divide-y divide-line">
+                                    {tasks.map((task) => {
+                                        const editable = Number(task.completionStatus) === 0;
                                         return (
                                             <div
                                                 key={task.id}
-                                                className="border border-blue-200 bg-white rounded-lg p-4 hover:border-blue-400 transition-colors"
+                                                className="py-4 flex flex-col sm:flex-row sm:items-center justify-between gap-4"
                                             >
-                                                <div className="flex items-start justify-between gap-4">
-                                                    <div className="flex-1 space-y-2">
-                                                        <div className="flex items-center gap-2 flex-wrap">
-                                                            {task.isUrgent === 1 && (
-                                                                <span className="bg-red-50 text-red-600 px-1.5 py-0.5 text-[10px] font-bold flex items-center gap-0.5">
-                                                                    <Flame size={10} /> 加急
-                                                                </span>
-                                                            )}
-                                                            <span className="bg-[#F3EDF8] text-[#5A2A83] px-1.5 py-0.5 text-[10px] font-bold">
-                                                                {task.category}
-                                                            </span>
-                                                            <span className="text-xs font-bold text-[#5A2A83] font-mono">{task.price}</span>
-                                                            {isPendingConfirm ? (
-                                                                <span className="px-2 py-0.5 bg-yellow-100 text-yellow-700 text-xs font-bold rounded">
-                                                                    待确认
-                                                                </span>
-                                                            ) : (
-                                                                <span className="px-2 py-0.5 bg-blue-100 text-blue-700 text-xs font-bold rounded">
-                                                                    进行中
-                                                                </span>
-                                                            )}
-                                                        </div>
-                                                        <h4
-                                                            onClick={() => navigate(`/taskhall/${task.id}`)}
-                                                            className="text-sm font-bold text-[#1F1F1F] hover:text-[#5A2A83] transition cursor-pointer"
-                                                        >
-                                                            {task.title}
-                                                        </h4>
-                                                        <div className="flex items-center gap-4 text-[11px] text-gray-500">
-                                                            <span>发布人: {task.publisherStuId}</span>
-                                                            <span className="flex items-center gap-1"><MapPin size={12} /> {task.location}</span>
-                                                        </div>
+                                                <div className="space-y-1.5 max-w-xl">
+                                                    <div className="flex flex-wrap items-center gap-2">
+                                                        {Number(task.isUrgent) === 1 && <UrgentBadge />}
+                                                        <CategoryBadge category={task.category} />
+                                                        <span className="text-xs font-bold text-brand font-mono">{formatPrice(task.price)}</span>
+                                                        <StatusPill status={task.completionStatus} />
                                                     </div>
+                                                    <button
+                                                        type="button"
+                                                        onClick={() => navigate(`/taskhall/${task.id}`)}
+                                                        className="text-sm font-bold text-ink hover:text-brand transition text-left"
+                                                    >
+                                                        {task.title}
+                                                    </button>
+                                                    <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-[11px] text-muted">
+                                                        <span className="flex items-center gap-1">
+                                                            <MapPin size={12} /> {task.location || '未填写'}
+                                                        </span>
+                                                        <span className="flex items-center gap-1">
+                                                            <Clock size={12} /> 截止：{formatDateTime(task.endTime)}
+                                                        </span>
+                                                    </div>
+                                                </div>
 
-                                                    {!isPendingConfirm && (
+                                                <div className="flex items-center gap-2 self-end sm:self-center">
+                                                    {editable && (
                                                         <button
-                                                            onClick={() => handleMarkCompleted(task.id)}
-                                                            className="px-4 py-2 bg-blue-600 text-white text-sm font-bold rounded hover:bg-blue-700 transition-colors whitespace-nowrap"
+                                                            type="button"
+                                                            onClick={() => navigate(`/taskpublisher/${task.id}`)}
+                                                            className="px-3 py-1.5 border border-line bg-white text-xs font-bold text-ink hover:bg-brand-soft transition"
                                                         >
-                                                            标记完成
+                                                            编辑
+                                                        </button>
+                                                    )}
+                                                    <button
+                                                        type="button"
+                                                        onClick={() => navigate(`/taskhall/${task.id}`)}
+                                                        className="px-3 py-1.5 border border-line bg-white text-xs font-bold text-muted hover:bg-brand-soft transition"
+                                                    >
+                                                        查看详情
+                                                    </button>
+                                                    {editable && (
+                                                        <button
+                                                            type="button"
+                                                            onClick={() => setRevokeTask(task)}
+                                                            disabled={Boolean(actingId)}
+                                                            className="px-3 py-1.5 border border-red-200 bg-white text-xs font-bold text-red-700 hover:bg-red-50 transition disabled:opacity-50"
+                                                        >
+                                                            撤销任务
                                                         </button>
                                                     )}
                                                 </div>
@@ -513,119 +717,38 @@ export default function Profile() {
                                         );
                                     })}
                                 </div>
-                            </div>
-                        )}
-
-                        {/* 改造点：【我发布的任务】中心看板 */}
-                        <div className="p-8 md:p-10 flex-1 bg-[#FCFCFB] flex flex-col justify-between">
-                            <div>
-                                <div className="flex items-center justify-between mb-6">
-                                    <h3 className="text-lg font-bold tracking-wide flex items-center gap-2">
-                                        <FileText size={18} className="text-[#5A2A83]" />
-                                        我发布的互助任务 ({totalTasks})
-                                    </h3>
-                                    <button
-                                        onClick={() => navigate('/taskpublisher')}
-                                        className="flex items-center gap-2 px-4 py-2 bg-[#5A2A83] text-white font-bold text-xs hover:bg-[#4A256D] transition"
-                                    >
-                                        + 发布新任务
-                                    </button>
-                                </div>
-
-                                <div className="border-t border-[#E8E5EC] divide-y divide-[#E8E5EC]">
-                                    {tasksLoading ? (
-                                        <div className="py-12 text-center text-xs text-gray-400 flex items-center justify-center gap-2">
-                                            <Loader2 className="animate-spin text-[#5A2A83]" size={14} />
-                                            正在调取后台发布清单...
-                                        </div>
-                                    ) : myTasks.length > 0 ? (
-                                        myTasks.map((task) => (
-                                            <div
-                                                key={task.id}
-                                                className="py-4 flex flex-col sm:flex-row sm:items-center justify-between gap-4 hover:bg-white px-2 transition-colors group"
-                                            >
-                                                <div className="space-y-1.5 max-w-xl">
-                                                    <div className="flex items-center gap-2 flex-wrap">
-                                                        {task.isUrgent === 1 && (
-                                                            <span className="bg-red-50 text-red-600 px-1.5 py-0.5 text-[10px] font-bold flex items-center gap-0.5">
-                                                                <Flame size={10} /> 加急
-                                                            </span>
-                                                        )}
-                                                        <span className="bg-[#F3EDF8] text-[#5A2A83] px-1.5 py-0.5 text-[10px] font-bold">
-                                                            {task.category}
-                                                        </span>
-                                                        <span className="text-xs font-bold text-[#5A2A83] font-mono">{task.price}</span>
-                                                    </div>
-                                                    <h4
-                                                        onClick={() => navigate(`/taskhall/${task.id}`)}
-                                                        className="text-sm font-bold text-[#1F1F1F] hover:text-[#5A2A83] transition cursor-pointer"
-                                                    >
-                                                        {task.title}
-                                                    </h4>
-                                                    <div className="flex items-center gap-4 text-[11px] text-gray-400">
-                                                        <span className="flex items-center gap-1"><MapPin size={12} /> {task.location}</span>
-                                                        <span className="flex items-center gap-1"><Clock size={12} /> 截止: {task.endTime ? new Date(task.endTime).toLocaleTimeString('zh-CN', { hour: '2-digit', minute: '2-digit' }) : '未设置'}</span>
-                                                    </div>
-                                                </div>
-
-                                                {/* 操作管理区：直接挂接后端控制器动作 */}
-                                                <div className="flex items-center gap-3 self-end sm:self-center">
-                                                    <button
-                                                        onClick={() => navigate(`/taskpublisher/${task.id}`)}
-                                                        className="px-3 py-1.5 border border-[#E8E5EC] text-xs font-medium bg-white text-gray-600 hover:border-black transition"
-                                                    >
-                                                        编辑任务
-                                                    </button>
-                                                    <button
-                                                        onClick={() => navigate(`/taskhall/${task.id}`)}
-                                                        className="px-3 py-1.5 border border-[#E8E5EC] text-xs font-medium bg-white text-gray-600 hover:border-black transition"
-                                                    >
-                                                        查看详情
-                                                    </button>
-                                                    <button
-                                                        onClick={() => handleDeleteTask(task.id, task.title)}
-                                                        className="p-1.5 text-gray-400 hover:text-red-600 hover:bg-red-50 transition"
-                                                        title="撤销并删除该任务"
-                                                    >
-                                                        <Trash2 size={15} />
-                                                    </button>
-                                                </div>
-                                            </div>
-                                        ))
-                                    ) : (
-                                        <div className="py-12 text-center text-xs text-gray-400">
-                                            你目前还没有在校园Helper上发布过任何互助任务。
-                                        </div>
-                                    )}
-                                </div>
-                            </div>
-
-                            {/* 紧凑单线分页条 */}
-                            {totalPages > 1 && (
-                                <div className="flex justify-end items-center gap-3 pt-6 border-t border-[#E8E5EC]/60">
-                                    <button
-                                        disabled={pageNum === 1}
-                                        onClick={() => setPageNum(p => p - 1)}
-                                        className="px-2.5 py-1 border border-[#E8E5EC] text-[11px] font-bold disabled:opacity-30 bg-white"
-                                    >
-                                        &larr;
-                                    </button>
-                                    <span className="text-[11px] font-mono text-[#666]">{pageNum} / {totalPages}</span>
-                                    <button
-                                        disabled={pageNum === totalPages}
-                                        onClick={() => setPageNum(p => p + 1)}
-                                        className="px-2.5 py-1 border border-[#E8E5EC] text-[11px] font-bold disabled:opacity-30 bg-white"
-                                    >
-                                        &rarr;
-                                    </button>
-                                </div>
                             )}
 
-                        </div>
-
+                            <Pagination page={pageNum} totalPages={totalPages} onChange={setPageNum} />
+                        </section>
                     </div>
                 </div>
             </main>
+
+            <Dialog
+                open={Boolean(revokeTask)}
+                title="撤销任务"
+                description={
+                    revokeTask
+                        ? `确定要撤销任务「${revokeTask.title}」吗？撤销后任务将不再展示，且无法恢复。`
+                        : ''
+                }
+                tone="danger"
+                confirmText={actingId ? '撤销中…' : '撤销任务'}
+                cancelText="取消"
+                onConfirm={handleRevoke}
+                onCancel={() => setRevokeTask(null)}
+            />
+
+            <Dialog
+                open={logoutOpen}
+                title="退出登录"
+                description="确定要退出当前账号吗？"
+                confirmText="退出登录"
+                cancelText="取消"
+                onConfirm={handleLogout}
+                onCancel={() => setLogoutOpen(false)}
+            />
         </div>
     );
 }

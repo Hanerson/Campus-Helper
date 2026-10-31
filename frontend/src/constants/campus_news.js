@@ -1,53 +1,23 @@
-﻿// 项目 Git 提交日志（id 越小日期越早）
+﻿// 平台公告（id 越小日期越早）
 export const campusNewsData = [
     {
         id: 1,
-        message: "基础登录功能实现（暂时无数据库操作）",
-        date: "2026-05-15"
+        message: '互助积分规则更新：完成任务基础积分 100，加急任务额外 +30。',
+        date: '2026-10-24'
     },
     {
         id: 2,
-        message: "feat(auth): 实现完整的JWT认证系统与用户管理功能",
-        date: "2026-05-17"
+        message: '新增「打印复印」分类，打印店排队时可以顺手帮同学带一份。',
+        date: '2026-10-21'
     },
     {
         id: 3,
-        message: "feat(router): 添加任务大厅和个人资料页面路由功能",
-        date: "2026-05-24"
+        message: '提醒：请勿在任务标题中填写手机号，联系方式仅对接单后可见。',
+        date: '2026-10-18'
     },
     {
         id: 4,
-        message: "feat(user): 添加用户头像上传和任务大厅页面功能",
-        date: "2026-05-25"
-    },
-    {
-        id: 5,
-        message: "temp get",
-        date: "2026-05-25"
-    },
-    {
-        id: 6,
-        message: "feat(task): 添加任务编辑功能和图片管理优化",
-        date: "2026-05-25"
-    },
-    {
-        id: 7,
-        message: "fix(router): 修复根路径重定向逻辑",
-        date: "2026-05-26"
-    },
-    {
-        id: 8,
-        message: "feat(task): 添加任务接单和完成确认功能",
-        date: "2026-05-26"
-    },
-    {
-        id: 9,
-        message: "feat(leaderboard): 实现排行榜功能和相关API接口",
-        date: "2026-05-26"
-    },
-    {
-        id: 10,
-        message: "P1,P0 基本完成",
-        date: "2026-05-27"
+        message: '本月已有 63 次互助完成，感谢每一位愿意搭把手的同学。',
+        date: '2026-10-15'
     }
 ];

@@ -1,17 +1,22 @@
 package com.campushelper.interceptor;
 
+import com.campushelper.annotation.RequireRole;
 import com.campushelper.common.UserContext;
 import com.campushelper.common.constants.JWTConstants;
+import com.campushelper.common.constants.UserRoleConstants;
 import com.campushelper.common.utils.JwtUtil;
 import com.campushelper.config.JwtProperties;
 import io.jsonwebtoken.Claims;
 import lombok.extern.slf4j.Slf4j;
 import lombok.RequiredArgsConstructor;
+import org.springframework.core.annotation.AnnotationUtils;
 import org.springframework.stereotype.Component;
 import org.springframework.web.method.HandlerMethod;
 import org.springframework.web.servlet.HandlerInterceptor;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
+
+import java.util.Arrays;
 
 @Component
 @Slf4j
@@ -31,6 +36,7 @@ public class JwtTokenAdminInterceptor implements HandlerInterceptor {
 
         // 判断是否为空 或 不是以 Bearer 开头
         if (authHeader == null || !authHeader.startsWith("Bearer ")) {
+            UserContext.clear();
             response.setStatus(401);
             return false;
         }
@@ -39,17 +45,36 @@ public class JwtTokenAdminInterceptor implements HandlerInterceptor {
         String token = authHeader.substring(7);
         
         try {
-            log.info("jwt校验: {}", token);
             Claims claims = JwtUtil.parseJWT(jwtProperties.getAdminSecretKey(), token);
 
             String stuID = claims.get(JWTConstants.USER_ID).toString();
             log.info("当前用户id：{}", stuID);
 
             UserContext.setCurrentId(stuID);
+
+            Object role = claims.get("role");
+            UserContext.setRole(role == null ? UserRoleConstants.USER : role.toString());
+
+            if (handler instanceof HandlerMethod handlerMethod) {
+                RequireRole required = handlerMethod.getMethodAnnotation(RequireRole.class);
+                if (required == null) {
+                    required = AnnotationUtils.findAnnotation(handlerMethod.getBeanType(), RequireRole.class);
+                }
+                if (required != null) {
+                    boolean allowed = Arrays.asList(required.value()).contains(UserContext.getRole());
+                    if (!allowed) {
+                        UserContext.clear();
+                        response.setStatus(403);
+                        return false;
+                    }
+                }
+            }
+
             return true;
 
         } catch (Exception ex) {
             log.error("JWT校验失败", ex);
+            UserContext.clear();
             response.setStatus(401);
             return false;
         }

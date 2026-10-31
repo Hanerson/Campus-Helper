@@ -16,4 +16,10 @@ public class JwtProperties {
     private long adminTtl;         // 过期时间（毫秒）
     private String adminTokenName; // 前端传过来的Header名字，比如 "Authorization"
 
+    @jakarta.annotation.PostConstruct
+    void validate() {
+        if (adminSecretKey == null || adminSecretKey.isBlank()) {
+            throw new IllegalStateException("缺少 JWT_SECRET_KEY 环境变量，无法启动");
+        }
+    }
 }

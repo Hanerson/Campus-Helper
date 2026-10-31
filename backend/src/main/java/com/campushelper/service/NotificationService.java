@@ -21,39 +21,28 @@ public class NotificationService {
     private final NotificationMapper notificationMapper;
 
     /**
-     * 发送评价通知
-     * @param receiverStuId 接收人学号（被评价的人）
-     * @param senderStuId 发送人学号（评价的人）
-     * @param taskId 任务ID
-     * @param rating 评分
-     * @param comment 评价内容
+     * 发送通知
+     * @param type 通知类型
+     * @param title 通知标题
+     * @param content 通知内容
+     * @param receiverStuId 接收人学号
+     * @param senderStuId 发送人学号（可选）
+     * @param relatedId 关联ID（如任务ID）
      */
-    public void sendRatingNotification(String receiverStuId, String senderStuId, Long taskId, Integer rating, String comment) {
+    public void send(String type, String title, String content,
+                     String receiverStuId, String senderStuId, Long relatedId) {
         try {
             Notification notification = new Notification();
             notification.setReceiverStuId(receiverStuId);
             notification.setSenderStuId(senderStuId);
-            notification.setType("RATING_RECEIVED");
-            notification.setTitle("收到新的评价");
-            
-            // 构建详细的通知内容
-            StringBuilder content = new StringBuilder();
-            content.append(String.format("您收到了来自 %s 的评价\n", senderStuId));
-            content.append(String.format("评分: %d/10\n", rating));
-            if (comment != null && !comment.trim().isEmpty()) {
-                content.append(String.format("评价内容: %s", comment));
-            } else {
-                content.append("评价内容: 无");
-            }
-            
-            notification.setContent(content.toString());
-            notification.setRelatedId(taskId);
+            notification.setType(type);
+            notification.setTitle(title);
+            notification.setContent(content);
+            notification.setRelatedId(relatedId);
             notification.setIsRead(false);
-
             notificationMapper.insert(notification);
-            log.info("发送评价通知: {} -> {}, 任务ID: {}, 评分: {}", senderStuId, receiverStuId, taskId, rating);
         } catch (Exception e) {
-            log.error("发送评价通知失败", e);
+            log.error("发送通知失败 type={} receiver={}", type, receiverStuId, e);
         }
     }
 

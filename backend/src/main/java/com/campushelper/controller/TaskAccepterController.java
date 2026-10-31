@@ -1,8 +1,10 @@
 package com.campushelper.controller;
 
+import com.campushelper.common.UserContext;
 import com.campushelper.entity.Result;
 import com.campushelper.entity.Task;
-import com.campushelper.service.TaskAccepterService;
+import com.campushelper.service.TaskQueryService;
+import com.campushelper.service.TaskVisibilityService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.web.bind.annotation.*;
@@ -15,7 +17,8 @@ import java.util.Map;
 @Slf4j
 public class TaskAccepterController {
 
-    private final TaskAccepterService taskAccepterService;
+    private final TaskQueryService taskQueryService;
+    private final TaskVisibilityService taskVisibilityService;
     private final com.campushelper.service.TaskCompletionService taskCompletionService;
 
     /**
@@ -27,7 +30,9 @@ public class TaskAccepterController {
             @RequestParam(defaultValue = "10") int pageSize) {
         
         log.info("查询任务列表，页码: {}, 每页数量: {}", pageNum, pageSize);
-        Map<String, Object> result = taskAccepterService.getAvailableTasks(pageNum, pageSize);
+        Map<String, Object> result = taskQueryService.getAvailableTasks(pageNum, pageSize);
+        // 缓存读取之后再脱敏，避免脱敏视图被缓存复用
+        result = taskVisibilityService.maskPage(result, UserContext.getCurrentId());
         return Result.success(result);
     }
 
@@ -36,13 +41,10 @@ public class TaskAccepterController {
      */
     @GetMapping("/{id}")
     public Result<Task> getTaskDetail(@PathVariable Long id) {
-        log.info("查询任务详情，任务ID: {}", id);
-        Task task = taskAccepterService.getTaskById(id);
-        
+        Task task = taskQueryService.getDetail(id, UserContext.getCurrentId());
         if (task == null) {
-            return Result.error("任务不存在或已过期");
+            return Result.error(404, "任务不存在或已下架");
         }
-        
         return Result.success(task);
     }
 
@@ -55,7 +57,8 @@ public class TaskAccepterController {
             @RequestParam(defaultValue = "10") int pageSize) {
         
         log.info("查询加急任务，页码: {}, 每页数量: {}", pageNum, pageSize);
-        Map<String, Object> result = taskAccepterService.getUrgentTasks(pageNum, pageSize);
+        Map<String, Object> result = taskQueryService.getUrgentTasks(pageNum, pageSize);
+        result = taskVisibilityService.maskPage(result, UserContext.getCurrentId());
         return Result.success(result);
     }
 
@@ -69,7 +72,8 @@ public class TaskAccepterController {
             @RequestParam(defaultValue = "10") int pageSize) {
         
         log.info("查询分类任务: {}, 页码: {}, 每页数量: {}", category, pageNum, pageSize);
-        Map<String, Object> result = taskAccepterService.getTasksByCategory(category, pageNum, pageSize);
+        Map<String, Object> result = taskQueryService.getTasksByCategory(category, pageNum, pageSize);
+        result = taskVisibilityService.maskPage(result, UserContext.getCurrentId());
         return Result.success(result);
     }
 
@@ -87,7 +91,8 @@ public class TaskAccepterController {
         }
         
         log.info("搜索任务: {}, 页码: {}, 每页数量: {}", keyword, pageNum, pageSize);
-        Map<String, Object> result = taskAccepterService.searchTasks(keyword.trim(), pageNum, pageSize);
+        Map<String, Object> result = taskQueryService.searchTasks(keyword.trim(), pageNum, pageSize);
+        result = taskVisibilityService.maskPage(result, UserContext.getCurrentId());
         return Result.success(result);
     }
 
@@ -97,13 +102,16 @@ public class TaskAccepterController {
     @PostMapping("/accept-task/{taskId}")
     public Result<Map<String, Object>> acceptTask(@PathVariable Long taskId) {
         log.info("用户尝试接单，任务ID: {}", taskId);
-        
-        Map<String, Object> result = taskCompletionService.acceptTask(taskId);
-        
-        if ((Boolean) result.get("success")) {
-            return Result.success(result);
-        } else {
-            return Result.error((String) result.get("message"));
-        }
+        return Result.success(taskCompletionService.acceptTask(taskId));
+    }
+
+    /**
+     * 取消接单
+     */
+    @PostMapping("/withdraw/{taskId}")
+    public Result<Map<String, Object>> withdrawTask(@PathVariable Long taskId) {
+        log.info("用户尝试取消接单，任务ID: {}", taskId);
+        taskCompletionService.withdrawTask(taskId);
+        return Result.success(Map.of("message", "已取消接单"));
     }
 }
