@@ -2,71 +2,93 @@
 
 <div align="center">
 
+[![CI](https://github.com/Hanerson/Campus-Helper/actions/workflows/ci.yml/badge.svg)](https://github.com/Hanerson/Campus-Helper/actions/workflows/ci.yml)
+[![License](https://img.shields.io/badge/license-MIT-green.svg)](LICENSE)
 ![Java](https://img.shields.io/badge/Java-17-orange)
 ![Spring Boot](https://img.shields.io/badge/Spring%20Boot-4.0.6-brightgreen)
 ![React](https://img.shields.io/badge/React-19-blue)
 ![Vite](https://img.shields.io/badge/Vite-8-purple)
 ![MySQL](https://img.shields.io/badge/MySQL-8.4-blue)
 ![Redis](https://img.shields.io/badge/Redis-7-red)
-![Tailwind CSS](https://img.shields.io/badge/Tailwind%20CSS-4.2-38bdf8)
 
 **诚朴雄伟 · 励学敦行 — 展现南大学子的互助风采**
 
-[功能特性](#-功能特性) • [技术栈](#-技术栈) • [架构说明](#-架构说明) • [快速开始](#-快速开始) • [核心规则](#-核心规则) • [API 概览](#-api-概览)
+简体中文 | [English](README.en.md)
 
 </div>
 
 ---
 
-## 📖 项目简介
+## 目录
 
-CampusHelper 是面向南京大学学生的校园互助平台。同学可以发布代取快递、代买代办、打印复印、学习互助、技术求助、寻找队友等任务，其他同学接单完成，双方互相评价，并累计积分与排行榜。平台提供任务状态机、并发接单保护、联系方式脱敏、通知、待办和管理后台。
+- [1. 项目简介](#1-项目简介)
+- [2. 功能特性](#2-功能特性)
+- [3. 技术栈](#3-技术栈)
+- [4. 架构说明](#4-架构说明)
+- [5. 快速开始](#5-快速开始)
+- [6. 核心规则](#6-核心规则)
+- [7. API 概览](#7-api-概览)
+- [8. 项目结构](#8-项目结构)
+- [9. 配置](#9-配置)
+- [10. 构建、测试与 CI](#10-构建测试与-ci)
+- [11. 文档](#11-文档)
+- [12. 贡献](#12-贡献)
+- [13. 许可证](#13-许可证)
 
----
+## 1. 项目简介
 
-## ✨ 功能特性
+CampusHelper 是面向南京大学学生的校园互助平台。同学可以发布代取快递、代买代办、打印复印、学习互助、技术求助、寻找队友等任务，其他同学接单完成，双方互相评价，并累计积分与排行榜。
+
+平台提供任务状态机、并发接单保护、联系方式脱敏、通知、待办和管理后台。
+
+## 2. 功能特性
 
 ### 用户系统
+
 - 学号 + 密码注册与登录，登录后签发 JWT，密码以 BCrypt 存储
 - 个人资料查看与更新、头像上传
 - 普通用户与管理员两种角色，管理端接口由 `@RequireRole` 控制
 
 ### 任务管理
+
 - 发布任务，支持最多 9 张图片（单张不超过 5 MB），图片默认存本地磁盘，配置 OSS 后可切换
 - 任务大厅按分类浏览、关键词搜索，并显示加急任务标识
 - 服务端分页；前端任务列表提供 300 ms 防抖搜索、分类筛选和当前页排序（最新发布 / 报酬最高 / 截止最近）
 - 发布人可编辑、撤销自己的任务（`DELETE /task/publisher/delete/{id}` 是撤销接口的历史路径）；接单人可撤回接单
 
 ### 互助流程
+
 - 接单使用乐观锁条件更新，避免同一任务被重复接单
 - 显式任务状态机：待接单 → 已接单 → 待确认 → 已完成 → 已评价，另有已撤销分支
 - 接单人标记完成，发布人确认完成
 - 双向评价：发布人评接单人、接单人评发布人，各 1–10 分
 
 ### 待办与通知
+
 - 四类待办：待确认（发布人）、进行中（接单人）、待评价（发布人）、待评价（接单人）
 - 接单、撤回、标记完成、确认完成、收到评价时生成通知
 - 未读数量、单条已读、全部已读
 
 ### 排行榜
+
 - 积分排行、接单数量排行、综合排行
 - 首页 TOP3 展示
 - 综合得分由数据库生成列 `score / 10.0 * 0.3 + tasks_completed` 计算
 
 ### 管理后台
+
 - 平台统计摘要（累计任务、已完成、活跃用户、平均评分）
 - 按完成状态筛选任务列表，支持强制下架
 - 非管理员访问 `/admin` 会进入前端 403 面板，后端接口返回 403
 
 ### 数据与安全
+
 - MySQL 持久化，Flyway 管理迁移（`V6`–`V12`）
 - Redis 缓存任务列表、分类、搜索、详情和排行榜
 - 任务详情与列表中的 `contactInfo` 仅对发布人或接单人可见
 - 已撤销任务仅发布人可见
 
----
-
-## 🛠️ 技术栈
+## 3. 技术栈
 
 ### 后端
 
@@ -93,10 +115,9 @@ CampusHelper 是面向南京大学学生的校园互助平台。同学可以发�
 | Tailwind CSS | 4.2.4 | 样式框架 |
 | Axios | 1.16 | HTTP 客户端 |
 | Lucide React | 1.16 | 图标 |
+| ESLint | 10.2 | 代码检查 |
 
----
-
-## 🏗️ 架构说明
+## 4. 架构说明
 
 关键设计文档见 [`docs/architecture.md`](docs/architecture.md)，包含：
 
@@ -107,16 +128,14 @@ CampusHelper 是面向南京大学学生的校园互助平台。同学可以发�
 - JWT → 拦截器 → `@RequireRole` 的权限链路
 - 事务提交后的异步通知与积分流水幂等
 
----
-
-## 🚀 快速开始
+## 5. 快速开始
 
 ### 前置要求
 
 - JDK 17+
 - Node.js 20.19+ 或 22.12+（Vite 8 要求）
 - Docker（用于 MySQL 8.4 与 Redis 7）
-- Maven 3.6+
+- Maven 3.6+（或使用仓库自带的 `backend/mvnw`）
 
 ### 1️⃣ 启动 MySQL 与 Redis
 
@@ -139,7 +158,7 @@ export JWT_SECRET_KEY="$(openssl rand -base64 32)"
 mvn -q -f backend/pom.xml spring-boot:run
 ```
 
-后端监听 `http://localhost:8080`，Flyway 会自动应用迁移。默认连接 `localhost:3306`（`root` / `123456`）与 `localhost:6379`，可通过环境变量覆盖（见[配置](#-配置)）。
+后端监听 `http://localhost:8080`，Flyway 会自动应用迁移。默认连接 `localhost:3306`（`root` / `123456`）与 `localhost:6379`，可通过环境变量覆盖（见[配置](#9-配置)）。
 
 ### 3️⃣ 启动前端
 
@@ -167,9 +186,7 @@ npm run dev
 
 其余 `241250001`–`241250024` 也是普通用户（密码相同）。
 
----
-
-## 📐 核心规则
+## 6. 核心规则
 
 ### 任务状态码
 
@@ -194,9 +211,7 @@ npm run dev
 
 积分流水写入 `points_ledger`，唯一键 `(task_id, stu_id, reason)` 保证重复事件不会重复加分。
 
----
-
-## 📡 API 概览
+## 7. API 概览
 
 后端接口默认不带统一前缀（通知接口除外）。除登录、注册和 `/media/**` 外，请求都需要 `Authorization: Bearer <token>`。
 
@@ -215,12 +230,11 @@ npm run dev
 | 统计 | `GET /stats/summary` | 平台统计 |
 | 管理 | `GET /admin/stats`、`GET /admin/tasks`、`POST /admin/tasks/{id}/offline` | 仅管理员 |
 
----
-
-## 📁 项目结构
+## 8. 项目结构
 
 ```
 CampusHelper/
+├── .github/workflows/ci.yml       # CI：后端打包 + 前端 lint/build
 ├── backend/
 │   ├── src/main/java/com/campushelper/
 │   │   ├── controller/            # REST 控制器（含 AdminController）
@@ -234,6 +248,7 @@ CampusHelper/
 │   ├── src/main/resources/
 │   │   ├── db/migration/          # Flyway 迁移 V6–V12
 │   │   └── application.yml
+│   ├── src/test/java/             # 单元测试与集成测试
 │   └── pom.xml
 ├── frontend/
 │   ├── public/images/campus/      # 自托管校园照片
@@ -246,14 +261,17 @@ CampusHelper/
 ├── scripts/
 │   ├── assets/fetch-campus-images.sh   # 校园图片来源与下载
 │   └── seed/                           # 种子数据生成
+├── docs/
+│   ├── architecture.md            # 架构说明
+│   └── plans/                     # 实现计划与设计提案
 ├── campus_helper.sql              # 初始化种子
 ├── docker-compose.yml
-└── docs/architecture.md
+├── LICENSE
+├── README.md
+└── README.en.md
 ```
 
----
-
-## ⚙️ 配置
+## 9. 配置
 
 后端配置在 `backend/src/main/resources/application.yml`，常用环境变量：
 
@@ -266,35 +284,56 @@ CampusHelper/
 | `UPLOAD_DIR` | `uploads` | 本地上传目录，经 `/media/**` 对外提供 |
 | `ALIYUN_OSS_ENDPOINT` / `ALIYUN_OSS_ACCESS_KEY_ID` / `ALIYUN_OSS_ACCESS_KEY_SECRET` / `ALIYUN_OSS_BUCKET` | 空 | 配置后启用 OSS 存储，否则使用本地磁盘 |
 
----
-
-## 🧪 构建与验证
+## 10. 构建、测试与 CI
 
 ```bash
 # 前端生产构建
 cd frontend && npm run build
 
+# 前端代码检查
+cd frontend && npm run lint
+
 # 后端打包（跳过测试）
 mvn -q -f backend/pom.xml -DskipTests package
 
-# 后端测试
+# 后端单元测试
 mvn -f backend/pom.xml test
 ```
 
----
+后端的一部分测试是 `@SpringBootTest` 集成测试（如 `TaskAcceptanceMapperTest`），会连接真实的 MySQL 与 Redis，读取 `campus_helper.sql` 里的种子数据。本地跑全量测试前先执行 `docker compose up -d`；纯单元测试（状态机、服务层、拦截器、存储校验）不依赖外部服务。
 
-## 🤝 贡献
+CI 在 GitHub Actions 上执行两件事：
+
+- `backend`：JDK 17 + Maven 缓存，`mvn -B clean package -DskipTests`（编译主代码与测试代码并打包）
+- `frontend`：Node 22 + npm 缓存，`npm ci` → `npm run lint` → `npm run build`
+
+## 11. 文档
+
+| 文档 | 内容 |
+|---|---|
+| [docs/README.md](docs/README.md) | 文档索引 |
+| [docs/architecture.md](docs/architecture.md) | 架构说明：状态机、并发接单、缓存、索引、权限、异步事件 |
+| [docs/plans/](docs/plans/) | 收尾阶段的实现计划与设计提案 |
+| [README.en.md](README.en.md) | English README |
+
+## 12. 贡献
 
 1. Fork 本仓库
 2. 创建特性分支（`git checkout -b feature/your-feature`）
 3. 提交更改并推送
 4. 发起 Pull Request
 
+提交前请确认 `npm run lint`、`npm run build` 与 `mvn -f backend/pom.xml -DskipTests package` 均通过（与 CI 一致）。
+
+## 13. 许可证
+
+[MIT](LICENSE) © 2026 CampusHelper Contributors
+
 ---
 
 <div align="center">
 
-**CampusHelper** · 软件工程与计算 II
+**CampusHelper** · 软件工程与计算 II · 南京大学
 
 [⬆ 回到顶部](#campushelper---南京大学校园互助平台)
 

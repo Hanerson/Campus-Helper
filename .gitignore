@@ -13,7 +13,6 @@ Thumbs.db
 .env.*
 !.env.example
 
-frontend/node_modules/
 node_modules/
 
 frontend/dist/
@@ -26,6 +25,7 @@ frontend/.cache/
 .next/
 .nuxt/
 .svelte-kit/
+.vite/
 
 npm-debug.log*
 yarn-debug.log*
@@ -43,7 +43,6 @@ hs_err_pid*
 replay_pid*
 
 .mvn/wrapper/maven-wrapper.jar
-.mvn/wrapper/maven-wrapper.properties
 
 coverage/
 *.lcov
@@ -53,6 +52,9 @@ docker-compose.override.yml
 *.env.docker
 
 logs/
-*.log
 
 uploads/
+
+# Local tooling state
+.claude/
+.superpowers/
