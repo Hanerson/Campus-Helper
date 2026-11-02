@@ -1,6 +1,6 @@
 # CampusHelper Completion Implementation Plan
 
-> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
+> Implementation record for the completion phase: the task steps and acceptance checks reflect the plan at the time, not the current contract. Checkboxes mark progress during implementation and are intentionally left as they were.
 
 **Goal:** Turn the CampusHelper demo into a coherent campus product whose code genuinely implements a task state machine, optimistic locking, Redis caching, RBAC, async notification/points processing, and a realistic seeded dataset.
 
