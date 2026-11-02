@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { ClipboardList, CheckCircle, Clock, Star, X, Bell } from 'lucide-react';
 import { taskCompletionAPI, taskRatingAPI, notificationAPI } from '../services/api';
-import { useToast } from './ui/Toast';
+import { useToast } from './ui/useToast';
 import RatingModal from './RatingModal';
 import RatingDetailModal from './RatingDetailModal';
 import { formatDateTime } from '../utils/format';

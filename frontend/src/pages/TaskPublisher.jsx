@@ -19,7 +19,7 @@ import AppHeader from '../components/AppHeader';
 import Dialog from '../components/ui/Dialog';
 import EmptyState from '../components/ui/EmptyState';
 import ErrorState from '../components/ui/ErrorState';
-import { useToast } from '../components/ui/Toast';
+import { useToast } from '../components/ui/useToast';
 import { CATEGORIES } from '../constants/categories';
 import { resolveMediaUrl } from '../utils/media';
 

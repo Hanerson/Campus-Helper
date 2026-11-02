@@ -21,7 +21,7 @@ import EmptyState from '../components/ui/EmptyState';
 import ErrorState from '../components/ui/ErrorState';
 import Pagination from '../components/ui/Pagination';
 import StatusPill from '../components/ui/StatusPill';
-import { useToast } from '../components/ui/Toast';
+import { useToast } from '../components/ui/useToast';
 import { formatDateTime, formatPrice } from '../utils/format';
 
 const PAGE_SIZE = 5;

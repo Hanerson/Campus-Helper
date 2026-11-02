@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import RatingScale from './ui/RatingScale';
 import Dialog from './ui/Dialog';
-import { useToast } from './ui/Toast';
+import { useToast } from './ui/useToast';
 
 /**
  * 评价表单。以 task.id 作为 key 渲染，切换任务时重新初始化。

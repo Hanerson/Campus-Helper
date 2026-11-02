@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { profileAPI } from '../services/api';
 import Avatar from './ui/Avatar';
-import { useToast } from './ui/Toast';
+import { useToast } from './ui/useToast';
 
 /**
  * 全局用户信息栏 - 显示在页面顶部右侧

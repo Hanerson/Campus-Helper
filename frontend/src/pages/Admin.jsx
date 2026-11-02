@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { CheckCircle2, ClipboardList, Star, Users } from 'lucide-react';
 import { adminAPI } from '../services/api';
 import useApi from '../hooks/useApi';
-import { useToast } from '../components/ui/Toast';
+import { useToast } from '../components/ui/useToast';
 import AppHeader from '../components/AppHeader';
 import StatusPill from '../components/ui/StatusPill';
 import Dialog from '../components/ui/Dialog';

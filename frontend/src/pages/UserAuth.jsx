@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { authAPI } from '../services/api';
-import { useToast } from '../components/ui/Toast';
+import { useToast } from '../components/ui/useToast';
 
 const INPUT_CLASS =
     'w-full px-4 py-3 bg-white border border-line text-sm text-ink placeholder:text-muted focus:outline-none focus:border-brand transition';
