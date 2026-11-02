@@ -7,7 +7,6 @@
 | 文档 | 内容 |
 |---|---|
 | [architecture.md](architecture.md) | 架构说明：任务状态机与转移表、乐观锁接单、Redis 缓存与失效、数据库索引、JWT 权限链路、事务后异步事件 |
-| [resume-bullets.md](resume-bullets.md) | 项目要点摘要（英文，用于简历与答辩陈述） |
 
 ## 实现记录
 
