@@ -23,7 +23,8 @@ public class WebConfig implements WebMvcConfigurer {
     public void addInterceptors(InterceptorRegistry registry) {
         registry.addInterceptor(jwtTokenAdminInterceptor)
                 .addPathPatterns("/**")
-                .excludePathPatterns("/user/login", "/user/register", "/media/**");
+                // tentative-error 分支专用：异常实验室无需登录，详见 docs/tracepulse-error-lab.md
+                .excludePathPatterns("/user/login", "/user/register", "/media/**", "/__error-lab/**");
     }
 
     @Override

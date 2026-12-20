@@ -218,6 +218,7 @@ CREATE TABLE `user_profile` (
 -- 25 位用户（24 位学生 + 1 位管理员）、50 条任务及配套的接单、评价、通知。
 -- 所有时间戳均相对数据库加载时刻生成，部署日期不会影响任务大厅。
 -- 本文件在 V7/V8 之前加载，因此 INSERT 中不含 task.version 和 user_profile.composite_score。
+SET NAMES utf8mb4;
 
 INSERT INTO `user` (`id`, `stuID`, `email`, `password`, `role`) VALUES
 (1,'241250001','241250001@smail.nju.edu.cn','$2a$10$Jh6MbE8u.ejuc.wMG1RsxOC2U73wsmGFoBxklC67eAG/3SmZiuCV.','user'),
@@ -487,4 +488,7 @@ INSERT INTO `notification` (`receiver_stu_id`, `sender_stu_id`, `type`, `title`,
 ('241250017','241250024','TASK_DELIVERED','接单方已标记完成','「找同学一起晨跑打卡」等待你确认完成。',42,0,DATE_SUB(NOW(), INTERVAL 300 MINUTE)),
 ('241250017','241250013','TASK_DELIVERED','接单方已标记完成','「代买一杯冰美式和一份三明治」等待你确认完成。',10,1,DATE_SUB(NOW(), INTERVAL 60 MINUTE));
 
+SET CHARACTER_SET_CLIENT=@OLD_CHARACTER_SET_CLIENT;
+SET CHARACTER_SET_RESULTS=@OLD_CHARACTER_SET_RESULTS;
+SET COLLATION_CONNECTION=@OLD_COLLATION_CONNECTION;
 -- END GENERATED SEED DATA

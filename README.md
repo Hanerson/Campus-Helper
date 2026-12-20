@@ -4,7 +4,7 @@
 
 [![CI](https://github.com/Hanerson/Campus-Helper/actions/workflows/ci.yml/badge.svg)](https://github.com/Hanerson/Campus-Helper/actions/workflows/ci.yml)
 [![License](https://img.shields.io/badge/license-MIT-green.svg)](LICENSE)
-![Java](https://img.shields.io/badge/Java-17-orange)
+![Java](https://img.shields.io/badge/Java-21-orange)
 ![Spring Boot](https://img.shields.io/badge/Spring%20Boot-4.0.6-brightgreen)
 ![React](https://img.shields.io/badge/React-19-blue)
 ![Vite](https://img.shields.io/badge/Vite-8-purple)
@@ -132,7 +132,7 @@ CampusHelper 是面向南京大学学生的校园互助平台。同学可以发�
 
 ### 前置要求
 
-- JDK 17+
+- JDK 21+（TracePulse Starter 要求 Java 21）
 - Node.js 20.19+ 或 22.12+（Vite 8 要求）
 - Docker（用于 MySQL 8.4 与 Redis 7）
 - Maven 3.6+（或使用仓库自带的 `backend/mvnw`）
@@ -147,7 +147,29 @@ docker compose up -d
 
 `docker compose` 会启动 MySQL（root 密码 `123456`，数据库 `campus_helper`）与 Redis，并把根目录的 `campus_helper.sql` 作为初始化脚本导入（50 条示例任务、用户、评价、积分流水等）。等待两个容器的健康检查通过（约 30 秒）。
 
-> 如果之前已经初始化过数据卷，种子不会重新导入。需要恢复最新种子时执行 `docker compose down -v && docker compose up -d`，这会删除并重建 MySQL 数据卷（只影响本地示例数据）。
+> 如果之前已经初始化过数据卷，种子不会重新导入。需要恢复最新种子时执行 `docker compose down -v && docker compose up -d`，这会删除并重建 MySQL 数据卷（只影响本地示例数据）。修复中文乱码请使用下方的无损修复方式，无需重建数据卷。
+
+#### 已有数据库的中文乱码修复
+
+旧版种子脚本在追加 INSERT 前恢复了导入连接的原字符集，连接为 Latin-1 时会将中文存成 `å¹³...` 一类乱码。新版生成器为数据段显式设置 `utf8mb4`。已有数据可在仓库根目录执行：
+
+```bash
+# 先预览受影响字段数量
+node scripts/seed/repair-encoding.mjs
+# 保存备份和回滚 SQL，然后在事务中修复
+node scripts/seed/repair-encoding.mjs --apply
+```
+
+脚本通过 Docker 访问本地 MySQL，默认容器名 `campushelper-mysql-1`、数据库 `campus_helper`、root 密码 `123456`；可用 `MYSQL_CONTAINER`、`MYSQL_DATABASE`、`MYSQL_PASSWORD` 覆盖。备份保存在 `backups/encoding-*.json.bak` 和 `backups/encoding-*.sql.bak`，包含原始业务数据，请妥善保管。回滚时通过 UTF-8 MySQL 客户端在同一数据库中执行对应 `.sql.bak` 文件。
+
+修复保留正常中文和英文，并处理通知中夹杂的乱码标题；不重新导入种子，不修改任务状态或积分。重复运行无额外变化。修复后刷新页面；已有 Redis 任务和排行榜缓存最多等待 5 分钟过期。
+
+编码回归测试（包括在独立临时数据库中模拟 Latin-1 客户端导入，需运行本地 MySQL 容器）：
+
+```powershell
+$env:MYSQL_TEST_CONTAINER = 'campushelper-mysql-1'
+node --test scripts/seed/encoding.test.mjs scripts/seed/repair-encoding.test.mjs
+```
 
 ### 2️⃣ 启动后端
 
@@ -185,6 +207,20 @@ npm run dev
 | `241250000` | 管理员 | 可访问 `/admin` 管理后台 |
 
 其余 `241250001`–`241250024` 也是普通用户（密码相同）。
+
+### 5️⃣ 异常追踪（TracePulse）
+
+后端已接入 TracePulse Starter（`io.tracepulse:tracepulse-spring-boot-starter:0.1.0-SNAPSHOT`），它会把同步 Spring MVC 控制器抛出的异常上报到本机工作台。
+
+1. 在单独终端启动 TracePulse Server（需要 JDK 21）：
+
+```powershell
+java -jar D:\projects\TracePulse\tracepulse-server\target\tracepulse-server.jar
+```
+
+2. 启动后端并触发一个会从 MVC 控制器抛出异常的请求，打开 `http://127.0.0.1:17321` 查看问题与事件。
+
+`application.yml` 中已设置 `tracepulse.project-id=campus-helper`，上报地址默认为 `http://127.0.0.1:17321`。临时停用可在配置或命令行设置 `tracepulse.enabled=false` 后重启。Starter 尚未发布到 Maven Central，仓库内的 `backend/vendor-repo` 已随项目带一份 Maven 本地仓库（含 Spring Boot 4 的 `ErrorController` 兼容修复，同时兼容 Boot 3.5），`backend/pom.xml` 会自动从这里解析依赖，CI 无需额外安装。更新 TracePulse 后按 `backend/vendor-repo/README.md` 同步即可。工作台数据保存在 `~/.tracepulse/data`，无认证且未加密，只在本机使用；更多说明见 TracePulse 仓库的 `docs/user-guide.md`。
 
 ## 6. 核心规则
 
@@ -304,7 +340,7 @@ mvn -f backend/pom.xml test
 
 CI 在 GitHub Actions 上执行两件事：
 
-- `backend`：JDK 17 + Maven 缓存，`mvn -B clean package -DskipTests`（编译主代码与测试代码并打包）
+- `backend`：JDK 21 + Maven 缓存，`mvn -B clean package -DskipTests`（编译主代码与测试代码并打包）
 - `frontend`：Node 22 + npm 缓存，`npm ci` → `npm run lint` → `npm run build`
 
 ## 11. 文档

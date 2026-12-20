@@ -630,6 +630,8 @@ const generatedBlock = [
   '-- 25 位用户（24 位学生 + 1 位管理员）、50 条任务及配套的接单、评价、通知。',
   '-- 所有时间戳均相对数据库加载时刻生成，部署日期不会影响任务大厅。',
   '-- 本文件在 V7/V8 之前加载，因此 INSERT 中不含 task.version 和 user_profile.composite_score。',
+  // dump 的尾部已经恢复了旧字符集，追加的数据必须重新声明 UTF-8。
+  'SET NAMES utf8mb4;',
   '',
   insertBlock('user', ['id', 'stuID', 'email', 'password', 'role'], userRows),
   insertBlock('user_profile', [
@@ -649,6 +651,9 @@ const generatedBlock = [
   insertBlock('notification', [
     'receiver_stu_id', 'sender_stu_id', 'type', 'title', 'content', 'related_id', 'is_read', 'created_at',
   ], notificationRows),
+  'SET CHARACTER_SET_CLIENT=@OLD_CHARACTER_SET_CLIENT;',
+  'SET CHARACTER_SET_RESULTS=@OLD_CHARACTER_SET_RESULTS;',
+  'SET COLLATION_CONNECTION=@OLD_COLLATION_CONNECTION;',
   GENERATED_END,
 ].join('\n');
 

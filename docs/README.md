@@ -8,6 +8,12 @@
 |---|---|
 | [architecture.md](architecture.md) | 架构说明：任务状态机与转移表、乐观锁接单、Redis 缓存与失效、数据库索引、JWT 权限链路、事务后异步事件 |
 
+## 测试手册
+
+| 文档 | 内容 |
+|---|---|
+| [tracepulse-error-lab.md](tracepulse-error-lab.md) | `tentative-error` 分支的 TracePulse 异常测试手册：`/__error-lab` 场景、预期结果与验证流程 |
+
 ## 实现记录
 
 | 文档 | 内容 |

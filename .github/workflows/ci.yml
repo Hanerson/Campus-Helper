@@ -12,7 +12,7 @@ concurrency:
 
 jobs:
   backend:
-    name: backend (Java 17)
+    name: backend (Java 21)
     runs-on: ubuntu-latest
     defaults:
       run:
@@ -23,7 +23,7 @@ jobs:
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
-          java-version: '17'
+          java-version: '21'
           cache: maven
 
       # Tests need a live MySQL + Redis (see docker-compose.yml), so CI only

@@ -1,4 +1,4 @@
-const MEDIA_ORIGIN = 'http://localhost:8080';
+const MEDIA_ORIGIN = import.meta.env.VITE_API_BASE_URL || 'http://localhost:8080';
 
 /**
  * 把后端返回的媒体地址转换成浏览器可直接加载的地址。
