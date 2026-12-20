@@ -1,3 +1,9 @@
+> [!CAUTION]
+> **⚠️ tentative-error 故障实验分支 · 禁止部署到生产环境或合入主线**
+>
+> 本分支故意保留业务错误和免登录异常接口。仅限本机使用模拟数据，启动时指定 `--server.address=127.0.0.1`。关闭 benchmark profile 仍会保留原异常实验室。
+> [TracePulse 盲测操作与评分（含答案，仅评测者阅读）](docs/settlement-benchmark.md)
+
 # CampusHelper - 南京大学校园互助平台
 
 <div align="center">

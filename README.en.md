@@ -1,3 +1,7 @@
+> [!CAUTION]
+> **tentative-error contains intentional defects and unauthenticated test routes. Never deploy or merge into main.**
+> Bind to loopback and use synthetic data only. See the [evaluator guide (spoilers)](docs/settlement-benchmark.md).
+
 # CampusHelper - Campus Mutual-Aid Platform
 
 <div align="center">
