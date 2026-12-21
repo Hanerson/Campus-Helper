@@ -12,7 +12,7 @@
 
 | 文档 | 内容 |
 |---|---|
-| [tracepulse-error-lab.md](tracepulse-error-lab.md) | `tentative-error` 分支的 TracePulse 异常测试手册：`/__error-lab` 场景、预期结果与验证流程 |
+| [settlement-benchmark.md](settlement-benchmark.md) | 分账盲测评分与异常实验室验证 |
 
 ## 实现记录
 

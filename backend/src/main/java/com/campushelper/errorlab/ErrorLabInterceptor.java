@@ -6,7 +6,7 @@ import org.springframework.stereotype.Component;
 import org.springframework.web.servlet.HandlerInterceptor;
 
 /**
- * TracePulse 测试用的拦截器：只拦截 /__error-lab/interceptor，并在 preHandle 抛出异常。
+ * 测试用的拦截器：只拦截 /__error-lab/interceptor，并在 preHandle 抛出异常。
  */
 @Component
 public class ErrorLabInterceptor implements HandlerInterceptor {

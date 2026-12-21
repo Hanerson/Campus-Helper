@@ -24,7 +24,7 @@ import java.util.HashMap;
 import java.util.Map;
 
 /**
- * TracePulse 测试用的异常实验室，只存在于 tentative-error 分支。
+ * 测试用的异常实验室，只存在于 tentative-error 分支。
  *
  * <p>所有接口都在 /__error-lab 下，不修改数据库中的任何业务数据。
  * 唯一会访问数据库的场景是 db/bad-sql，它只是一条查询不存在表的 SELECT。</p>
@@ -134,7 +134,7 @@ public class ErrorLabController {
     @ExceptionHandler(ErrorLabHandledException.class)
     public Result<String> handleErrorLabException(ErrorLabHandledException exception) {
         log.warn("error-lab: 故意被 @ExceptionHandler 处理的异常: {}", exception.getMessage());
-        return Result.success("error-lab: handled by @ExceptionHandler, HTTP 200; TracePulse should still capture it");
+        return Result.success("error-lab: handled by @ExceptionHandler, HTTP 200");
     }
 
     @GetMapping("/swallowed")
@@ -142,9 +142,9 @@ public class ErrorLabController {
         try {
             throw new IllegalStateException("error-lab: caught inside controller");
         } catch (IllegalStateException exception) {
-            log.warn("error-lab: 控制器内部捕获并吞掉异常，TracePulse 不应看到它");
+            log.warn("error-lab: 控制器内部捕获并吞掉异常");
         }
-        return Result.success("error-lab: swallowed inside controller; TracePulse should not see this");
+        return Result.success("error-lab: swallowed inside controller");
     }
 
     @GetMapping("/interceptor")

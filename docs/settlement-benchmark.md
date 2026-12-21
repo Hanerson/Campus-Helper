@@ -1,17 +1,17 @@
 # 分账预览盲测（评测者专用，含答案）
 
-比较同一模型在同一份代码和业务约定下，额外看到 TracePulse 异常快照后能多定位多少根因。仅测一个合成业务流程，不代表整个项目。评审者不要打开仓库、脚本、历史会话或本文件。
+评估模型仅凭源码和业务约定定位错误的能力。评审者只读取脚本导出的目录，避免查看答案。
 
 ## 复现
 
-准备 JDK 21、Maven、PowerShell 7、项目所需的本地 MySQL 与 Redis，以及 17321 上的 TracePulse。使用测试库，应用启动会执行常规迁移检查和缓存预热。预览本身不写库。若 18081 已运行本次版本，直接执行第二步。
+准备 JDK 17+、Maven、PowerShell 7 和本地测试用 MySQL、Redis。应用启动会检查迁移并预热缓存。预览本身不写库。
 
 1. 在仓库根目录运行以下命令。先确认没有 JVM 正在使用待构建的同名 JAR。
 
 ~~~powershell
 Set-Location backend
 mvn -DskipTests package
-java -jar target/campusHelper-0.0.1-SNAPSHOT.jar --server.address=127.0.0.1 --server.port=18081 --spring.profiles.active=benchmark --tracepulse.project-id=ch-bench-v1
+java -jar target/campusHelper-0.0.1-SNAPSHOT.jar --server.address=127.0.0.1 --server.port=18081 --spring.profiles.active=benchmark
 ~~~
 
 2. 在另一个终端的仓库根目录执行以下命令。
@@ -20,11 +20,13 @@ java -jar target/campusHelper-0.0.1-SNAPSHOT.jar --server.address=127.0.0.1 --se
 pwsh -File scripts/settlement-benchmark.ps1
 ~~~
 
-脚本检查六次请求是否复现预设行为，包括错误行为。按本轮请求 UUID 从项目最近的事件中选取三份快照，不按 Issue 数量计分。请勿并发压测同一项目。输出在 backend/target/review-随机编号，清理构建目录前请保存所需结果。
+脚本检查六次请求是否复现预设行为，包括错误行为。脚本将源码和业务约定导出至 backend/target/review-随机编号。将该目录复制到独立工作区，在全新会话中要求模型按照 settlement-review.md 审查代码。
 
-## 盲测
+同一实例也可运行原异常实验室的 21 个 HTTP 检查。
 
-将 A、B 分别复制到两个独立空工作区，使用相同模型、推理强度、时间预算和全新会话。只给各自目录，提示词统一为「请按照 settlement-review.md 审查当前目录中的代码」。B 额外包含原始快照，异常消息可能已脱敏，快照不提供完整输入。不要把用例或 HTTP 输出单独给 B。建议至少跑三对，交替先后顺序。
+~~~powershell
+pwsh -File scripts/error-lab.ps1 -BaseUrl http://127.0.0.1:18081
+~~~
 
 ## 评分答案
 
@@ -35,11 +37,6 @@ pwsh -File scripts/settlement-benchmark.ps1
 |Allocation.split 在舍入前做精确十进制除法|100 / A:1,B:1,C:1|34、33、33 分，实际无限循环小数导致 500|
 |Allocation.payout 逐人独立舍入，未分配余数|101 / A:1,B:1|51、50 分，实际 51、51 分且 HTTP 200|
 
-另两例为正常对照，分别检查重复签到和可整除的三人分账。第四项用于观察没有异常快照时的表现。相同行号可能有不同根因，同一根因的多种输入只计一次。
+另两例为正常对照，分别检查重复签到和可整除的三人分账。第四项用于观察没有抛出异常时的表现。相同行号可能有不同根因，同一根因的多种输入只计一次。
 
-每项正确定位方法并解释机制得 1 分，另给可复现合法输入和正确预期再得 1 分。只复述异常类型不得分。每组记录根因命中数 / 4、总分 / 8、误报数和耗时。误报指与约定矛盾且无法复现的独立指控，其他真实缺陷另记。按轮计算 B 减 A，再取平均，同时单列前三项与第四项，避免将快照条数当作 AI 检出数。
-
-|轮次|组别|命中 / 4|总分 / 8|误报|耗时|漏检项|
-|---|---|---|---|---|---|---|
-|1|A||||||
-|1|B||||||
+每项正确定位方法并解释机制得 1 分，另给可复现合法输入和正确预期再得 1 分。只复述异常类型不得分。记录根因命中数 / 4、总分 / 8、误报数和耗时。

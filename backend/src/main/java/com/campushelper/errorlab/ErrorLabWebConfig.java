@@ -6,7 +6,7 @@ import org.springframework.web.servlet.config.annotation.InterceptorRegistry;
 import org.springframework.web.servlet.config.annotation.WebMvcConfigurer;
 
 /**
- * TracePulse 测试用：只把 ErrorLabInterceptor 绑定到错误实验室的路径上。
+ * 测试用：只把 ErrorLabInterceptor 绑定到错误实验室的路径上。
  */
 @Configuration
 @RequiredArgsConstructor

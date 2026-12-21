@@ -8,7 +8,7 @@
 
 [![CI](https://github.com/Hanerson/Campus-Helper/actions/workflows/ci.yml/badge.svg)](https://github.com/Hanerson/Campus-Helper/actions/workflows/ci.yml)
 [![License](https://img.shields.io/badge/license-MIT-green.svg)](LICENSE)
-![Java](https://img.shields.io/badge/Java-21-orange)
+![Java](https://img.shields.io/badge/Java-17-orange)
 ![Spring Boot](https://img.shields.io/badge/Spring%20Boot-4.0.6-brightgreen)
 ![React](https://img.shields.io/badge/React-19-blue)
 ![Vite](https://img.shields.io/badge/Vite-8-purple)
@@ -136,7 +136,7 @@ The design note is [`docs/architecture.md`](docs/architecture.md) (Chinese). It 
 
 ### Requirements
 
-- JDK 21+ (required by the TracePulse starter)
+- JDK 17+
 - Node.js 20.19+ or 22.12+ (required by Vite 8)
 - Docker (for MySQL 8.4 and Redis 7)
 - Maven 3.6+ (or the bundled `backend/mvnw`)
@@ -189,20 +189,6 @@ Every seeded user has the password `nju123456`.
 | `241250000` | Admin | Can open `/admin` |
 
 `241250001`–`241250024` are ordinary users with the same password.
-
-### 5️⃣ Exception tracing (TracePulse)
-
-The backend is wired with the TracePulse starter (`io.tracepulse:tracepulse-spring-boot-starter:0.1.0-SNAPSHOT`), which reports exceptions thrown by synchronous Spring MVC controllers to a local workbench.
-
-1. Start the TracePulse server in a separate terminal (JDK 21 required):
-
-```powershell
-java -jar D:\projects\TracePulse\tracepulse-server\target\tracepulse-server.jar
-```
-
-2. Start the backend, trigger a request that throws from an MVC controller, then open `http://127.0.0.1:17321` to inspect the issue and its events.
-
-`application.yml` sets `tracepulse.project-id=campus-helper`; the report endpoint defaults to `http://127.0.0.1:17321`. To disable capture temporarily, set `tracepulse.enabled=false` and restart. The starter is not on Maven Central yet; the repository vendors it in a project-local Maven repository at `backend/vendor-repo` (including the Spring Boot 4 `ErrorController` compatibility fix, still compatible with Boot 3.5). `backend/pom.xml` resolves it from there, so CI needs no extra install step; see `backend/vendor-repo/README.md` to refresh it from TracePulse. The workbench stores its data in `~/.tracepulse/data`; it has no authentication and is not encrypted, so keep it local. See `docs/user-guide.md` in the TracePulse repository for details.
 
 ## 6. Core rules
 
@@ -322,7 +308,7 @@ Some backend tests are `@SpringBootTest` integration tests (for example `TaskAcc
 
 CI runs on GitHub Actions with two jobs:
 
-- `backend`: JDK 21 with a Maven cache, `mvn -B clean package -DskipTests` (compiles main and test sources, then packages)
+- `backend`: JDK 17 with a Maven cache, `mvn -B clean package -DskipTests` (compiles main and test sources, then packages)
 - `frontend`: Node 22 with an npm cache, `npm ci` → `npm run lint` → `npm run build`
 
 ## 11. Documentation

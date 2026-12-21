@@ -2,7 +2,7 @@
 > **⚠️ tentative-error 故障实验分支 · 禁止部署到生产环境或合入主线**
 >
 > 本分支故意保留业务错误和免登录异常接口。仅限本机使用模拟数据，启动时指定 `--server.address=127.0.0.1`。关闭 benchmark profile 仍会保留原异常实验室。
-> [TracePulse 盲测操作与评分（含答案，仅评测者阅读）](docs/settlement-benchmark.md)
+> [分账盲测操作与评分（含答案，仅评测者阅读）](docs/settlement-benchmark.md)
 
 # CampusHelper - 南京大学校园互助平台
 
@@ -10,7 +10,7 @@
 
 [![CI](https://github.com/Hanerson/Campus-Helper/actions/workflows/ci.yml/badge.svg)](https://github.com/Hanerson/Campus-Helper/actions/workflows/ci.yml)
 [![License](https://img.shields.io/badge/license-MIT-green.svg)](LICENSE)
-![Java](https://img.shields.io/badge/Java-21-orange)
+![Java](https://img.shields.io/badge/Java-17-orange)
 ![Spring Boot](https://img.shields.io/badge/Spring%20Boot-4.0.6-brightgreen)
 ![React](https://img.shields.io/badge/React-19-blue)
 ![Vite](https://img.shields.io/badge/Vite-8-purple)
@@ -138,7 +138,7 @@ CampusHelper 是面向南京大学学生的校园互助平台。同学可以发�
 
 ### 前置要求
 
-- JDK 21+（TracePulse Starter 要求 Java 21）
+- JDK 17+
 - Node.js 20.19+ 或 22.12+（Vite 8 要求）
 - Docker（用于 MySQL 8.4 与 Redis 7）
 - Maven 3.6+（或使用仓库自带的 `backend/mvnw`）
@@ -213,20 +213,6 @@ npm run dev
 | `241250000` | 管理员 | 可访问 `/admin` 管理后台 |
 
 其余 `241250001`–`241250024` 也是普通用户（密码相同）。
-
-### 5️⃣ 异常追踪（TracePulse）
-
-后端已接入 TracePulse Starter（`io.tracepulse:tracepulse-spring-boot-starter:0.1.0-SNAPSHOT`），它会把同步 Spring MVC 控制器抛出的异常上报到本机工作台。
-
-1. 在单独终端启动 TracePulse Server（需要 JDK 21）：
-
-```powershell
-java -jar D:\projects\TracePulse\tracepulse-server\target\tracepulse-server.jar
-```
-
-2. 启动后端并触发一个会从 MVC 控制器抛出异常的请求，打开 `http://127.0.0.1:17321` 查看问题与事件。
-
-`application.yml` 中已设置 `tracepulse.project-id=campus-helper`，上报地址默认为 `http://127.0.0.1:17321`。临时停用可在配置或命令行设置 `tracepulse.enabled=false` 后重启。Starter 尚未发布到 Maven Central，仓库内的 `backend/vendor-repo` 已随项目带一份 Maven 本地仓库（含 Spring Boot 4 的 `ErrorController` 兼容修复，同时兼容 Boot 3.5），`backend/pom.xml` 会自动从这里解析依赖，CI 无需额外安装。更新 TracePulse 后按 `backend/vendor-repo/README.md` 同步即可。工作台数据保存在 `~/.tracepulse/data`，无认证且未加密，只在本机使用；更多说明见 TracePulse 仓库的 `docs/user-guide.md`。
 
 ## 6. 核心规则
 
@@ -346,7 +332,7 @@ mvn -f backend/pom.xml test
 
 CI 在 GitHub Actions 上执行两件事：
 
-- `backend`：JDK 21 + Maven 缓存，`mvn -B clean package -DskipTests`（编译主代码与测试代码并打包）
+- `backend`：JDK 17 + Maven 缓存，`mvn -B clean package -DskipTests`（编译主代码与测试代码并打包）
 - `frontend`：Node 22 + npm 缓存，`npm ci` → `npm run lint` → `npm run build`
 
 ## 11. 文档

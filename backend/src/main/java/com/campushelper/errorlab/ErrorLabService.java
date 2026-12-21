@@ -5,7 +5,7 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 
 /**
- * TracePulse 测试用的服务层异常场景。只存在于 tentative-error 分支。
+ * 测试用的服务层异常场景。只存在于 tentative-error 分支。
  */
 @Service
 @RequiredArgsConstructor

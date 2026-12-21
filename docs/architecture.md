@@ -6,7 +6,7 @@
 
 | 层次 | 技术与版本 |
 |------|-----------|
-| 后端运行时 | Java 21、Spring Boot 4.0.6 |
+| 后端运行时 | Java 17、Spring Boot 4.0.6 |
 | 持久层 | MyBatis 注解 Mapper、MySQL 8.4（Docker 镜像） |
 | 数据库迁移 | Flyway（`backend/src/main/resources/db/migration`） |
 | 缓存 | Redis 7、Spring Cache + `RedisCacheManager` |
